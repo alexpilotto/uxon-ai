@@ -1,18 +1,17 @@
-# Launch An A/B Test With UXON Pages
+# Launch An A/B/n Test With UXON Pages
 
-Launch an A/B test between UXON landing page variants by resolving goals, pages, variants, then creating and starting an experiment.
+Launch an experiment between UXON landing page variants by resolving goals, pages, variants, then calling `experiments.create_and_launch`.
 
 ## Inputs To Collect
 
 - `siteId`
 - Primary conversion goal
 - Control landing page and variant
-- Variant landing page and variant
+- One to four redirect variants
 - Experiment nickname
-- Traffic allocation
-- Visitor or device filters, if needed
-- Optional traffic filters, such as `utm_source = google`
-- Optional geo filters
+- Traffic weights that total `100`
+- Optional audience, traffic filters, device filters, or geo filters
+- Stable `idempotencyKey`
 
 ## Command Sequence
 
@@ -50,49 +49,55 @@ Launch an A/B test between UXON landing page variants by resolving goals, pages,
 }
 ```
 
-### 4. Create The Draft Experiment
+### 4. Resolve Audience If Needed
 
 ```json
 {
-  "command": "experiments.create",
+  "command": "audiences.list",
+  "input": {
+    "siteId": "site_uuid"
+  }
+}
+```
+
+### 5. Create And Launch
+
+```json
+{
+  "command": "experiments.create_and_launch",
   "input": {
     "siteId": "site_uuid",
+    "idempotencyKey": "headline-test-2026-07-31-001",
     "nickname": "Headline Test",
     "selectedGoals": [
       { "id": "lead_goal_uuid", "name": "Lead" }
     ],
-    "controlSource": "uxon",
-    "controlLandingPage": "lp_control_uuid",
-    "controlVariant": "lpv_control_uuid",
-    "variantSource": "uxon",
-    "variantLandingPage": "lp_variant_uuid",
-    "variantVariant": "lpv_variant_uuid",
-    "testTrigger": "entry",
-    "visitorType": "all-visitors",
-    "deviceType": "all-devices",
-    "trafficAllocation": 100
+    "control": {
+      "name": "Control",
+      "source": "uxon",
+      "landingPageId": "lp_control_uuid",
+      "landingPageVariantId": "lpv_control_uuid",
+      "trafficWeight": 50
+    },
+    "variants": [
+      {
+        "name": "Variant B",
+        "experienceType": "redirect",
+        "sourceType": "uxon",
+        "landingPageId": "lp_variant_uuid",
+        "landingPageVariantId": "lpv_variant_uuid",
+        "trafficWeight": 50
+      }
+    ],
+    "audienceId": "system:all-visitors",
+    "preserveRedirectParams": true
   }
 }
 ```
 
-### 5. Start The Experiment
-
-Confirm launch with the operator first.
-
-```json
-{
-  "command": "experiments.set_status",
-  "input": {
-    "siteId": "site_uuid",
-    "experimentId": "exp_uuid",
-    "status": "Running"
-  }
-}
-```
+For MCP, call `experiments_create_and_launch` with the same fields plus `confirm: true` after operator approval.
 
 ### 6. Monitor Results
-
-Read back setup and status first:
 
 ```json
 {
@@ -115,9 +120,18 @@ Read back setup and status first:
 }
 ```
 
+Use `data.experienceReport` for decision context. Use `reports.experiment.chart` and `reports.experiment.channels` when you need trends or source-specific breakdowns.
+
 ## Done Criteria
 
 - Experiment exists in UXON.
 - Experiment status is `Running`.
 - Selected goals are attached.
+- Traffic weights total `100`.
 - First reporting check is scheduled.
+
+## Guardrails
+
+- `experiments.create_and_launch` supports redirect variants only.
+- Use `experiments.create` for edit-original drafts that require page-editor changes before launch.
+- Never guess landing page variant IDs.

@@ -26,21 +26,35 @@ If the pixel is missing from one of those pages, UXON may not be able to assign 
 
 ```json
 {
-  "command": "experiments.create",
+  "command": "experiments.create_and_launch",
   "input": {
     "siteId": "site_uuid",
+    "idempotencyKey": "external-page-test-2026-07-31-001",
     "nickname": "External Page Test",
     "selectedGoals": [
       { "id": "lead_goal_uuid", "name": "Lead" }
     ],
-    "controlSource": "external",
-    "controlPageUrl": "https://www.example.com/control",
-    "variantSource": "external",
-    "variantPageUrl": "https://www.example.com/variant",
+    "control": {
+      "name": "Current page",
+      "source": "external",
+      "pageUrl": "https://www.example.com/control",
+      "trafficWeight": 50
+    },
+    "variants": [
+      {
+        "name": "Variant page",
+        "experienceType": "redirect",
+        "sourceType": "external",
+        "pageUrl": "https://www.example.com/variant",
+        "trafficWeight": 50
+      }
+    ],
     "preserveRedirectParams": true
   }
 }
 ```
+
+Use `experiments.create` plus `experiments.set_status` only for draft or legacy flows. For MCP, call `experiments_create_and_launch` with `confirm: true` after approval.
 
 ## Before Launch Checklist
 
@@ -50,6 +64,7 @@ If the pixel is missing from one of those pages, UXON may not be able to assign 
 - External domains are approved for tracking.
 - Conversion event is configured and can be tested.
 - Traffic filters match the campaign audience.
+- Traffic weights total `100`.
 
 ## Related Files
 

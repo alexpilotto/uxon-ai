@@ -1,6 +1,6 @@
 # UXON AI Claude Skills, MCP Server, And CRO API
 
-UXON AI is a Claude skills-style agent playbook, MCP server, and CRO API for creating landing pages, running A/B experiments, split-testing funnels, and tracking conversions across domains.
+UXON AI is a Claude skills-style agent playbook, MCP server, and CRO API for creating landing pages, running A/B/n experiments, personalization campaigns, split-testing funnels, and tracking conversions across domains.
 
 Developers and AI agents use UXON to manage the post-click marketing workflow: programmatic landing page creation, custom code page imports, cross-domain A/B testing, first-party attribution, conversion reporting, and repeatable agency operations through one API and MCP connector.
 
@@ -27,7 +27,8 @@ Core connection points:
 
 - Create blank landing pages, submit AI landing page briefs, poll generation jobs, and publish approved pages through API commands or guided agent workflows.
 - Import externally coded landing page bundles from Claude Code, Codex, Cursor, v0, or custom build systems.
-- Launch A/B experiments across UXON pages, external URLs, or URL-pattern targets.
+- Launch A/B/n experiments across UXON pages, external URLs, or URL-pattern targets.
+- Create audiences, Page groups, and redirect-based personalization campaigns.
 - Track conversions with first-party attribution across pages, variants, channels, contacts, and revenue events.
 - Configure tracking through GTM or direct GA4/Meta setup with duplicate-loading guardrails.
 - Inspect and adjust saved sub-account branding, including color variables, brand colors, logo URLs, font variables, custom font URL imports, and brand voice.
@@ -81,7 +82,10 @@ See [QUICKSTART.md](QUICKSTART.md) for the short setup path.
 The [skills](skills/README.md) folder splits the command surface by capability so developers and AI agents can retrieve the exact area they need:
 
 - [Landing pages](skills/landing-pages.md)
+- [Audiences](skills/audiences.md)
+- [Page groups](skills/page-groups.md)
 - [Experiments](skills/experiments.md)
+- [Personalization](skills/personalization.md)
 - [Conversion tracking](skills/conversion-tracking.md)
 - [Branding](skills/branding.md)
 - [Domains](skills/domains.md)
@@ -107,8 +111,10 @@ All API-key commands use this envelope:
 High-value command families include:
 
 - `landing_pages.*` for blank page creation, AI brief generation, job polling, variant operations, publishing, review links, duplication, deletion, and custom code uploads.
-- `experiments.*` for draft creation, inspection, targeting updates, lifecycle changes, and cross-domain testing.
-- `reports.*` for landing page, experiment, channel, trend, contact, and revenue reporting.
+- `audiences.*` and `page_groups.*` for reusable targeting and multi-page scopes.
+- `experiments.*` for A/B/n launch, draft creation, inspection, targeting updates, lifecycle changes, and cross-domain testing.
+- `personalization.*` for targeted redirect personalization workflows.
+- `reports.*` for account health, landing page, experiment, channel, trend, contact, and revenue reporting.
 - `branding.*` for branding overview and safe color, logo, font, custom font, and voice adjustments.
 - `tracking.setup` for GTM or direct GA4/Meta setup.
 - `goals.*` for conversion goal management.
@@ -123,9 +129,10 @@ UXON is designed for governed agent execution. Agents should:
 2. Send minimal payloads.
 3. Keep high-impact actions confirmable.
 4. For MCP create-style tools, send a stable `idempotencyKey` so retries do not create duplicates.
-5. Treat `tools/list` as the current MCP schema, including one-of ID requirements like `landingPageId` or `id`.
-6. Read back changed resources after write commands.
-7. Use reporting commands to close the loop after traffic starts.
+5. For direct API `experiments.create_and_launch` and `personalization.create_and_launch`, include `idempotencyKey`.
+6. Treat `tools/list` as the current MCP schema, including one-of ID requirements like `landingPageId` or `id`.
+7. Read back changed resources after write commands.
+8. Use reporting commands to close the loop after traffic starts.
 
 Example Claude prompt:
 

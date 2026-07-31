@@ -50,13 +50,19 @@ Use this checklist after UXON API/MCP changes are deployed.
 12. On `Test Account`, run `landing_pages_duplicate`.
     Expected: duplicate landing page is created.
 
-13. On `Test Account`, run `experiments_create` as `Draft` only.
+13. On `Test Account`, run `audiences_list` and `page_groups_list`.
+    Expected: system/custom audiences and saved Page groups are visible.
+
+14. On `Test Account`, run `experiments_create` as `Draft` only.
     Expected: draft experiment is created without launch.
 
-14. On `Test Account`, run `experiments_get`.
+15. On `Test Account`, run `experiments_get`.
     Expected: setup, goals, targeting, filters, and live all-time totals fields are returned.
 
-15. Run one intentional bad MCP write call, such as `landing_pages_create` without `confirm` or without `idempotencyKey`.
+16. If a safe disposable control/variant exists, run `experiments_create_and_launch` with `confirm: true` and `idempotencyKey`.
+    Expected: redirect experiment launches once; retrying with the same key replays instead of creating a duplicate.
+
+17. Run one intentional bad MCP write call, such as `landing_pages_create` without `confirm` or without `idempotencyKey`.
     Expected: clear structured tool error, not a generic connector failure.
 
 ## API Agent Test Sequence
@@ -76,7 +82,7 @@ Use `POST https://uxon.ai/api/external/commands` for commands.
    Expected: experiment data and live totals where available.
 
 5. On `Test Account`, run `landing_pages.create`.
-   Expected: draft landing page created. Direct API does not use MCP `confirm` or `idempotencyKey`.
+   Expected: draft landing page created. Direct API does not use MCP `confirm`.
 
 6. On `Test Account`, run `landing_pages.get`.
    Expected: created landing page details and variant data.
@@ -93,19 +99,31 @@ Use `POST https://uxon.ai/api/external/commands` for commands.
 10. On `Test Account`, run `landing_pages.duplicate`.
     Expected: duplicate landing page created.
 
-11. On `Test Account`, run `experiments.create` as draft only.
+11. On `Test Account`, run `audiences.list` and `page_groups.list`.
+    Expected: system/custom audiences and saved Page groups are returned.
+
+12. On `Test Account`, run `experiments.create` as draft only.
     Expected: draft experiment created.
 
-12. On `Test Account`, run `experiments.get`.
+13. On `Test Account`, run `experiments.get`.
     Expected: setup plus live all-time totals fields are returned.
 
-13. On `Test Account`, run `reports.experiment.details` for the draft experiment.
+14. On `Test Account`, run `reports.experiment.details` for the draft experiment.
     Expected: report command responds cleanly even if the draft has no traffic yet.
 
-14. Run `docs.search`, then `docs.get`.
+15. If a safe disposable control/variant exists, run `experiments.create_and_launch` with `idempotencyKey`.
+    Expected: direct API accepts the wrapper and returns `idempotency.status`. Retry with the same key returns replay instead of creating a duplicate.
+
+16. Run `personalization.list`.
+    Expected: personalization campaign list responds cleanly for the test account.
+
+17. Run `reports.account_health`.
+    Expected: account health snapshot includes landing pages, experiments, personalization, domains, and attention items.
+
+18. Run `docs.search`, then `docs.get`.
     Expected: help articles can be searched and retrieved.
 
-15. Run one intentional bad API payload, such as a command missing `siteId`.
+19. Run one intentional bad API payload, such as `experiments.create_and_launch` without `idempotencyKey`.
     Expected: clear validation error.
 
 ## Pass Criteria
@@ -114,5 +132,7 @@ Use `POST https://uxon.ai/api/external/commands` for commands.
 - PICA Group read-only analytics return live pixel-backed data where traffic exists.
 - Test Account write operations create, update, duplicate, and read back resources correctly.
 - Draft experiment creation works without accidental launch.
+- Create-and-launch wrappers require idempotency and do not duplicate on retry.
+- Audience, personalization, Page group, and account health commands are visible where expected.
 - Bad calls return clear validation/confirmation/idempotency errors.
 - Public skills and API/MCP schemas tell agents what to send without guessing.

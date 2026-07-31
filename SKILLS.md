@@ -1,6 +1,6 @@
 # UXON API Keys Agent Playbook
 
-> Maintainer note: when updating MCP/API/SKILLS capabilities, follow `docs/ai-chat-cro-working-agreement.md` and keep parity explicitly aligned.
+> Maintainer note: when updating MCP/API/SKILLS capabilities, keep this public snapshot aligned with the live skills endpoint.
 > MCP parity note: API commands use dotted names in request payloads; Claude MCP tools use underscore names because Claude requires `^[a-zA-Z0-9_-]{1,64}$`.
 
 This document is the operational contract for external agents that execute account setup and reporting actions in UXON.
@@ -24,6 +24,7 @@ Allowed in this API:
 - read reporting and setup data,
 - create and update approved resources,
 - set status for landing pages and experiments,
+- manage saved audiences, saved Page groups, and personalization drafts,
 - delete only resources with explicit approved delete commands.
 
 Blocked in this API:
@@ -132,6 +133,7 @@ Successful response shape:
 - MCP create-style tools must include a stable `idempotencyKey` so retries do not create duplicates.
 - MCP `tools/list` is the source of truth for connector schemas, including one-of identifier requirements such as `landingPageId` or `id`.
 - Direct External API commands do not use `confirm` or `idempotencyKey` in the request body unless the command schema lists them.
+- Direct API `experiments.create_and_launch` and `personalization.create_and_launch` require `idempotencyKey` for safe retries.
 
 ## 7) Operational Defaults
 
@@ -210,86 +212,114 @@ Agent contract:
 - Use API dotted command names, for example `subaccounts.create`.
 - Use MCP underscore tool names, for example `subaccounts_create`.
 - Resolve IDs with list/get commands before write commands.
+- Use `audiences.list` before assigning an `audienceId`; UXON snapshots the current audience rules into experiments and personalization experiences at save time.
+- Use `page_groups.list` before assigning a saved Page group to personalization page scope.
+- Personalization can be created, updated, and moved through `Draft`, `Running`, `Paused`, and `Ended` through API/MCP.
 - For MCP write tools, check `tools/list`. If the schema includes `confirm`, ask the user for approval first and then send `confirm: true`.
 - For MCP create tools, send a unique `idempotencyKey`, for example `client-page-2026-07-20-001`.
 - For timezone, pass an IANA timezone if the user has supplied locality or timezone. Ask only when it affects reporting and cannot be inferred from the request.
 - For client onboarding, do not ask for brand colors, typography, voice, or logo URL unless the user explicitly wants manual branding overrides.
-- Use `branding.get` after sub-account creation or before landing page work to inspect saved brand colors, logos, fonts, voice, and readiness.
-- Use `branding.update` only when the user explicitly requests manual brand adjustments.
-- `branding.update` is partial: send only the fields the user wants to change and preserve everything else.
+- After write commands, read back the changed object and confirm the saved values.
+- For branding work, use `branding.get` first. Use `branding.update` only for explicit adjustments, and send only fields the user wants changed.
+- `branding.update` is partial: omitted `colorVariables`, `brandColors`, `logo`, `fonts`, `customFonts`, `paletteName`, and `brandVoice` are preserved.
 - Branding logo roles are based on the logo artwork colour: `logo.light` is a light-coloured or white logo for dark backgrounds; `logo.dark` is a dark-coloured logo for light backgrounds; `logo.favicon` is the square browser/app icon.
 - `branding.update` can replace the active URL for `logo.light`, `logo.dark`, and `logo.favicon`. Use the web app or dedicated logo workflows for binary file uploads when no direct image URL exists.
 - `branding.update` can update `fonts.headings`, `fonts.bodyText`, and `fonts.buttons`. Use UXON weight labels such as `400 - Regular` or `700 - Bold`, or numeric weights such as `400` and `700`.
 - `customFonts` imports must use direct `.woff2`, `.woff`, `.ttf`, or `.otf` URLs. UXON downloads, converts when needed, hosts the web font, and saves the `@font-face` CSS. Use the web app or upload workflow for binary font files.
-- After write commands, read back the changed object and confirm the saved values.
 
 ## 8) Full Command Catalog
 
 ### Knowledge base articles
-- `docs.list`: List Help Center articles available to AI chat tools.
-- `docs.search`: Search Help Center articles by phrase.
-- `docs.get`: Fetch one Help Center article by ID.
+- `docs.list`: List available UXON Help Center articles.
+- `docs.search`: Search UXON Help Center articles.
+- `docs.get`: Fetch one UXON Help Center article by ID or slug.
 
 ### Sub-accounts
-- `subaccounts.list`: List accessible sub-accounts with a high-level operational snapshot.
-- `subaccounts.get`: Fetch details and totals for a single sub-account.
-- `subaccounts.create`: Create a new sub-account with website URL, reporting currency, reporting timezone, and feedback mode.
-- `subaccounts.update`: Update sub-account profile fields, reporting currency, reporting timezone, or feedback mode.
+- `subaccounts.list`: List accessible sub-accounts and operational snapshots.
+- `subaccounts.get`: Inspect one sub-account.
+- `subaccounts.create`: Create a client sub-account.
+- `subaccounts.update`: Update sub-account settings.
 
 ### Branding
-- `branding.get`: Fetch a sub-account branding overview including color variables, brand colors, logo URLs, palettes, fonts, brand voice, and readiness flags.
-- `branding.update`: Update editable sub-account branding fields such as color variables, brand colors, logo URLs, font variables, custom font URL imports, palette name, and brand voice.
+- `branding.get`: Inspect saved branding, logos, fonts, colors, and voice readiness.
+- `branding.update`: Update branding fields explicitly requested by the user.
 
 ### Landing pages
 - `landing_pages.list`: List landing pages for a sub-account.
-- `landing_pages.get`: Get landing page metadata, variants, and preview/live URLs.
-- `landing_pages.create`: Create a draft landing page with a blank builder variant.
-- `landing_pages.update`: Update landing page metadata, settings, or knowledge base.
+- `landing_pages.create`: Create a blank landing page draft.
+- `landing_pages.update`: Update landing page metadata and publish settings.
+- `landing_pages.get`: Inspect one landing page and its variants.
+- `landing_pages.generate_from_brief`: Start UXON AI landing page generation.
+- `landing_pages.generation_status`: Poll a generation job.
+- `landing_pages.variants.create`: Create a builder/code variant.
+- `landing_pages.variants.get`: Inspect one variant.
+- `landing_pages.variants.update`: Update one variant.
+- `landing_pages.variants.set_main`: Set the main variant.
+- `landing_pages.variants.duplicate`: Duplicate one variant.
+- `landing_pages.variants.delete`: Delete one variant.
+- `landing_pages.duplicate`: Duplicate a landing page.
 - `landing_pages.delete`: Delete a landing page.
-- `landing_pages.duplicate`: Duplicate a landing page and its builder variants.
-- `landing_pages.publish_changes`: Publish current draft variant changes to the live page.
-- `landing_pages.review_link`: Create a landing page review link for preview comments or approvals.
-- `landing_pages.generate_from_brief`: Start the real UXON AI landing page generation pipeline from an approved brief.
-- `landing_pages.generation_status`: Poll a UXON AI landing page generation job.
-- `landing_pages.variants.create`: Create a blank builder/code variant or duplicate from an existing variant.
-- `landing_pages.variants.get`: Get one landing page variant.
-- `landing_pages.variants.update`: Update one landing page variant.
-- `landing_pages.variants.set_main`: Set the main variant for a landing page.
-- `landing_pages.variants.duplicate`: Duplicate one builder variant.
-- `landing_pages.variants.delete`: Delete one landing page variant.
-- `landing_pages.code_variant.upload_init`: Create a signed upload URL for a custom code ZIP variant.
-- `landing_pages.code_variant.upload_complete`: Import a custom code ZIP after signed upload completes.
-- `landing_pages.code_variant.upload`: Upload or replace a custom code ZIP as a landing page variant.
+- `landing_pages.publish_changes`: Publish draft changes to an already-live page.
+- `landing_pages.review_link`: Create a landing page review link.
+- `landing_pages.code_variant.upload_init`: Create a signed upload URL for a custom code ZIP.
+- `landing_pages.code_variant.upload_complete`: Import a custom code ZIP after upload.
+- `landing_pages.code_variant.upload`: Upload or replace a custom code ZIP.
 - `landing_pages.set_status`: Set landing page status to draft or live.
 - `reports.landing_pages.summary`: Return aggregate landing page totals and conversion metrics.
 - `reports.landing_page.details`: Return detailed performance data for a landing page.
-- `reports.landing_page.variant_metrics`: Return variant-level metrics for a landing page.
-- `reports.landing_page.trends`: Return trend data for a landing page over time.
-- `reports.landing_page.channels`: Return landing page performance by attribution channel.
+- `reports.landing_page.variant_metrics`: Return variant-level metrics.
+- `reports.landing_page.trends`: Return trend data.
+- `reports.landing_page.channels`: Return landing page channel performance.
+
+### Audiences
+- `audiences.list`: List saved system and custom audiences.
+- `audiences.get`: Inspect one saved audience.
+- `audiences.create`: Create a custom audience.
+- `audiences.update`: Update a custom audience.
+- `audiences.delete`: Delete a custom audience.
+
+### Page groups
+- `page_groups.list`: List saved Page groups.
+- `page_groups.get`: Inspect one Page group.
+- `page_groups.create`: Create a saved Page group.
+- `page_groups.update`: Update a saved Page group.
+- `page_groups.delete`: Delete a saved Page group.
 
 ### Experiments
 - `experiments.list`: List experiments for a sub-account.
-- `experiments.get`: Get one experiment's setup, status, selected goals, targeting, and live all-time pixel totals.
-- `experiments.create`: Create a draft experiment with UXON, external, or URL Pattern targets, selectedGoals, and filters.
-- `experiments.update`: Update mutable experiment settings, including traffic and Geo filters, without changing status.
-- `experiments.set_status`: Set experiment status for run, pause, draft, or end actions.
-- `reports.experiments.summary`: Return aggregate experiment totals and session split metrics.
-- `reports.experiment.details`: Return detailed analytics and decision context for one experiment, with optional conversionGoalId.
-- `reports.experiment.chart`: Return chart-ready time-series metrics for an experiment, with optional conversionGoalId.
-- `reports.experiment.channels`: Return experiment performance segmented by channel, with optional conversionGoalId.
+- `experiments.get`: Inspect one experiment, including stored experiences.
+- `experiments.create`: Create a draft experiment.
+- `experiments.create_and_launch`: Create and launch a modern A/B/n redirect experiment in one command.
+- `experiments.update`: Update mutable experiment settings.
+- `experiments.set_status`: Set experiment status.
+- `reports.experiments.summary`: Return aggregate experiment totals.
+- `reports.experiment.details`: Return detailed analytics and experience-level decision context.
+- `reports.experiment.chart`: Return chart-ready experience-level time series.
+- `reports.experiment.channels`: Return experience-level channel performance.
+
+### Personalization
+- `personalization.list`: List personalization campaigns.
+- `personalization.get`: Inspect one personalization campaign.
+- `personalization.create`: Create a draft personalization campaign.
+- `personalization.create_and_launch`: Create and launch a redirect personalization campaign in one command.
+- `personalization.update`: Update draft setup, page scope, experiences, goals, or redirect behavior.
+- `personalization.set_status`: Set personalization status.
+
+### Account health and reports
+- `reports.account_health`: Return account health across landing pages, experiments, personalization, domains, and attention items.
 
 ### Domains
 - `domains.list`: List domains for a sub-account.
-- `domains.add`: Add a domain or subdomain to a sub-account.
-- `domains.connect`: Run DNS verification and update domain connection status.
+- `domains.add`: Add a domain or subdomain.
+- `domains.connect`: Run DNS verification and update connection status.
 
 ### Tracking
-- `tracking.setup`: Configure tracking using GTM (head + body) or direct GA4/Meta with anti-duplication guardrails.
+- `tracking.setup`: Configure GTM or direct GA4/Meta tracking.
 
 ### Goals
-- `goals.list`: List conversion goals for a sub-account.
-- `goals.create`: Create a new conversion goal.
-- `goals.update`: Update goal metadata or activation status.
+- `goals.list`: List conversion goals.
+- `goals.create`: Create a conversion goal.
+- `goals.update`: Update conversion goal metadata or activation status.
 
 ### Contacts
 - `reports.contacts.list`: List contacts with filters and pagination.
@@ -311,25 +341,29 @@ For every action, follow this order:
 When you do not have IDs, use this sequence:
 
 1. `subaccounts.list` to get `siteId`.
-2. `branding.get` to inspect brand readiness for that `siteId`.
+2. `branding.get` to inspect saved branding for a sub-account.
 3. `goals.list` to get goal IDs for `selectedGoals`.
 4. `landing_pages.list` for landing page IDs.
 5. `reports.landing_page.details` for landing page variant IDs.
 6. `experiments.list` for experiment IDs.
-7. `domains.list` for domain IDs.
-8. `reports.contacts.list` for contact IDs.
+7. `audiences.list` for audience IDs.
+8. `page_groups.list` for saved Multi-page Page group IDs.
+9. `personalization.list` for personalization campaign IDs.
+10. `domains.list` for domain IDs.
+11. `reports.contacts.list` for contact IDs.
 
 ## 11) High-Value Agency Runbooks
 
-### A) Morning account check (what is live + key KPI summary)
+### A) Account health check across LPs, experiments, and personalization
 
 Sequence:
 
-1. `subaccounts.list`
-2. For each site: `landing_pages.list`, `experiments.list`
-3. For each site: `reports.landing_pages.summary`, `reports.experiments.summary`
-4. For any account needing detail: `reports.landing_page.details`, `reports.landing_page.channels`, `reports.experiment.details`
-5. Produce one per-site summary: live LP count, running experiment count, sessions, conversions, conversion rate/revenue where available, and any obvious attention items.
+1. Use `reports.account_health` first.
+2. If the user asks for all accounts, omit `siteId` and keep `maxSites` reasonable.
+3. If one account needs deeper detail, use the returned `nextCommands`.
+4. Use `reports.landing_page.details`, `reports.landing_page.channels`, `reports.experiment.details`, `reports.experiment.chart`, and `reports.experiment.channels` only for the accounts or campaigns that need investigation.
+5. For personalization setup detail, use `personalization.get` until dedicated personalization report commands exist.
+6. Produce one per-site summary: live LP count, running experiment count, running personalization count, domain setup, reporting summaries, and attention items.
 
 Bulk behavior:
 
@@ -338,43 +372,133 @@ Bulk behavior:
 - On `429`, wait for `X-RateLimit-Reset` seconds before retrying.
 - `subaccounts.list.snapshot.landingPages`, `snapshot.experiments`, and `snapshot.domains` are counts, not full objects.
 
-### B) Onboard a new client and prepare first setup
+### B) Generate a landing page from brief, review it, then prepare publishing
+
+Sequence:
+
+1. Resolve the client with `subaccounts.list` if `siteId` is not already known.
+2. Start generation with `landing_pages.generate_from_brief`.
+3. Poll `landing_pages.generation_status` until `status` is `complete` or `failed`.
+4. Read the page with `landing_pages.get` and check generated variants/URLs.
+5. If review is needed, create a review link with `landing_pages.review_link`.
+6. To prepare publishing, update only `settings.publish` through `landing_pages.update`:
+   - `domain`
+   - `path`
+   - `hideFromSearch`
+7. After user approval, use `landing_pages.set_status` with `status: "live"`.
+
+Important:
+
+- Do not write `settings.published`.
+- Do not construct builder state manually.
+- Use `landing_pages.publish_changes` only for an already-live page with draft changes.
+
+### C) Onboard a new client and prepare first setup
 
 Sequence:
 
 1. Ask for client name, website URL, reporting currency (default `USD`), reporting timezone only if the client timezone is not known (IANA format; default `UTC`), and landing page feedback mode (default `free_comments`).
 2. `subaccounts.create`
 3. UXON automatically starts brand import and website media scraping after create.
-4. `branding.get` to inspect color variables, brand colors, logos, fonts, brand voice, and readiness.
-5. Optional only when requested: `branding.update` for manual color, logo, font, custom font, or voice adjustments, then `branding.get` again to confirm.
+4. `branding.get` to inspect imported colors/logos/voice readiness.
+5. Optional: `branding.update` only when the user wants manual color, logo, font, custom font, or voice adjustments.
 6. `tracking.setup`
 7. `domains.add`
 8. `domains.connect`
 9. Optional after setup: `goals.create`, `landing_pages.generate_from_brief` for an AI page, or `landing_pages.create` for a blank builder page, then `landing_pages.set_status` when ready.
 
-### C) Launch a UXON-page experiment safely
+### D) Create and launch a UXON-page experiment
 
 Sequence:
 
-1. `goals.list` or `goals.create`
-2. `landing_pages.list` to find control/variant pages
-3. `reports.landing_page.details` for each selected landing page to get variant IDs
-4. `experiments.create` with `selectedGoals`, `controlSource="uxon"`, `variantSource="uxon"`
-5. `experiments.set_status` to `Running`
-6. Monitor with `reports.experiment.details`, `reports.experiment.chart`
+1. `goals.list` or `goals.create` to resolve selected conversion goals.
+2. `landing_pages.list` to find candidate Control and Variant pages.
+3. `landing_pages.get` or `reports.landing_page.details` to get the exact landing page variant IDs.
+4. Use `experiments.create_and_launch` with:
+   - `control.source: "uxon"`
+   - `control.landingPageId`
+   - `control.landingPageVariantId`
+   - `control.trafficWeight`
+   - `variants[]` with UXON or external redirect rows
+   - `selectedGoals`
+5. Read back with `experiments.get` only if more detail is needed.
+6. Monitor with `reports.experiment.details`, `reports.experiment.chart`, and `reports.experiment.channels`.
 
-### D) Launch a cross-domain experiment (external URLs)
+Important:
+
+- `experiments.create_and_launch` launches redirect variants only. For edit-original page variants, create a draft first and use the Page editor flow before launch.
+- Use `experiments.create` + `experiments.set_status` only when a legacy A/B-only integration needs the old shape.
+- Never guess landing page variant IDs. Resolve them first.
+
+### E) Create and launch an external URL experiment
 
 Sequence:
 
-1. Ensure plan supports external sources.
-2. `goals.list` or `goals.create`
-3. `experiments.create` with `selectedGoals`, `controlSource="external"` and/or `variantSource="external"`
-4. Include required URL(s): `controlPageUrl` and/or `variantPageUrl`
-5. `experiments.set_status` to `Running`
-6. Monitor using experiment reports.
+1. `goals.list` or `goals.create` to resolve selected conversion goals.
+2. Use `experiments.create_and_launch` with:
+   - `control.source: "external"` and `control.pageUrl`, or UXON control with resolved LP IDs
+   - `variants[]` rows using `experienceType: "redirect"` with `sourceType: "external"` or `sourceType: "uxon"`
+   - traffic weights that total 100 across Control and all variants
+   - `selectedGoals`
+   - `preserveRedirectParams: true` unless the user says otherwise
+3. Read back with `experiments.get` only if more detail is needed.
+4. Monitor using `reports.experiment.details`, `reports.experiment.chart`, and `reports.experiment.channels`.
 
-### E) Weekly optimization cycle
+### F) Create an audience and use it in an experiment
+
+Sequence:
+
+1. Use `audiences.list` first to check whether a suitable system/custom audience already exists.
+2. If needed, create a custom audience with `audiences.create`.
+3. Create and launch the experiment with `experiments.create_and_launch` and `audienceId`, or update an existing draft with `experiments.update`.
+4. Read back with `experiments.get` to confirm the audience snapshot.
+
+Important:
+
+- `system:<key>` audience IDs are valid, for example `system:all-visitors`.
+- When `audienceId` is saved to a campaign, UXON snapshots the audience rules. Later audience edits do not silently update existing campaigns.
+
+### G) Create a Page group and use it in personalization
+
+Sequence:
+
+1. Use `page_groups.list` to check whether the reusable Multi-page scope already exists.
+2. If needed, create it with `page_groups.create`.
+3. Use the returned `pageGroupId` in `personalization.create_and_launch`, `personalization.create`, or `personalization.update` with `pageScope.source: "page_group"`.
+4. Add at least one active experience.
+5. If using the wrapper, it launches and returns the created campaign. If using low-level commands, read back with `personalization.get` and launch with `personalization.set_status`.
+
+Important:
+
+- Page group rules require at least one `include` condition.
+- `defaultPreviewUrl` is recommended so the editor knows which page to show first.
+
+### H) Create a personalization campaign with targeted experiences
+
+Sequence:
+
+1. Resolve page scope:
+   - use `landing_pages.list` / `landing_pages.get` for UXON page scope;
+   - use a direct URL for external page scope;
+   - use `page_groups.list` / `page_groups.create` for Multi-page scope.
+2. Resolve audiences with `audiences.list` or create custom audiences with `audiences.create`.
+3. Use `personalization.create_and_launch` for redirect experiences, or `personalization.create` for edit-original experiences that need Page editor changes before launch.
+4. Include `experiences[]`; each experience should have:
+   - `name`
+   - `experienceType`: `redirect` for create-and-launch; `edit_original_page` only for draft/page-editor flows
+   - `sourceType`: `uxon` or `external` for redirect; `original` only for edit-original drafts
+   - `audienceId`
+5. Use `measureImpactEnabled` and `originalComparisonPercentage` when the user wants original comparison.
+6. Read back with `personalization.get` only if more detail is needed.
+
+Important:
+
+- `personalization.create_and_launch` launches redirect experiences only. Edit-original experiences should be drafted, edited in the Page editor, then launched after saved page changes exist.
+- Sending `experiences` to `personalization.update` replaces the experience list.
+- Use `personalization.create` + `personalization.set_status` only when an integration deliberately needs the low-level two-step flow.
+- Use `preserveRedirectParams: true` when redirect experiences exist unless the user says otherwise.
+
+### I) Weekly optimization cycle
 
 Sequence:
 
@@ -382,8 +506,9 @@ Sequence:
 2. `reports.landing_page.trends`
 3. `reports.experiment.channels`
 4. `reports.experiment.chart`
-5. `experiments.update` or `experiments.set_status`
-6. `landing_pages.update` or `landing_pages.set_status`
+5. `personalization.list` and `personalization.get` for running personalization setup state until dedicated personalization report commands exist.
+6. `experiments.update`, `experiments.set_status`, `personalization.update`, `personalization.set_status`
+7. `landing_pages.update`, `landing_pages.publish_changes`, or `landing_pages.set_status`
 
 ## 12) Command Reference (Detailed)
 
@@ -561,14 +686,13 @@ Common failures:
 
 ## Branding
 
-Branding commands inspect and adjust the saved branding used by blank builder pages and AI-generated landing pages.
-
 ### `branding.get`
 
 Purpose:
 
-- Fetch a concise branding overview for one sub-account.
-- Use this after `subaccounts.create`, before manual page building, or before launching AI generation.
+- Fetch the branding overview saved for a sub-account.
+- Use this before building pages, triggering AI page generation, or making manual brand adjustments.
+- This returns the persisted branding data UXON uses for landing page defaults.
 
 Required input:
 
@@ -598,95 +722,89 @@ Expected output keys:
 - `data.branding.customFonts[]`
 - `data.branding.readiness`
 
-Example `data.branding` shape:
+Example output shape:
 
 ```json
 {
-  "colorVariables": {
-    "pageBackground": "#FFFFFF",
-    "headings": "#2F2217",
-    "bodyText": "#343433",
-    "button": "#F8C80B",
-    "buttonText": "#111111",
-    "lightBackground": "#F7F7E0",
-    "darkBackground": "#2F2217",
-    "starRating": "#FDBF01"
-  },
-  "brandColors": [
-    "#F8C80B",
-    "#947C1C",
-    "#343433",
-    "#AA7944",
-    "#E4D3B2",
-    "#2F2217",
-    "#FFFFFF"
-  ],
-  "logo": {
-    "light": "https://example.com/logo-light.svg",
-    "dark": "https://example.com/logo-dark.svg",
-    "favicon": "https://example.com/favicon.png"
-  },
-  "logos": [],
-  "brandVoice": "",
-  "fonts": {
-    "headings": {
-      "fontFamily": "Inter",
-      "fontWeight": "700 - Bold",
-      "uppercase": false,
-      "google": true
+  "branding": {
+    "colorVariables": {
+      "pageBackground": "#FFFFFF",
+      "headings": "#2F2217",
+      "bodyText": "#343433",
+      "button": "#F8C80B",
+      "buttonText": "#111111",
+      "lightBackground": "#F7F7E0",
+      "darkBackground": "#2F2217",
+      "starRating": "#FDBF01"
     },
-    "bodyText": {
-      "fontFamily": "Inter",
-      "fontWeight": "400 - Regular",
-      "uppercase": false,
-      "google": true
+    "brandColors": ["#F8C80B", "#343433", "#FFFFFF"],
+    "logo": {
+      "light": "https://example.com/logo-light.svg",
+      "dark": "https://example.com/logo-dark.svg",
+      "favicon": "https://example.com/favicon.png"
     },
-    "buttons": {
-      "fontFamily": "",
-      "fontWeight": "500 - Medium",
-      "uppercase": false,
-      "google": false,
-      "source": "heading"
+    "logos": [],
+    "brandVoice": "",
+    "fonts": {
+      "headings": {
+        "fontFamily": "Inter",
+        "fontWeight": "700 - Bold",
+        "uppercase": false,
+        "google": true
+      },
+      "bodyText": {
+        "fontFamily": "Inter",
+        "fontWeight": "400 - Regular",
+        "uppercase": false,
+        "google": true
+      },
+      "buttons": {
+        "fontFamily": "",
+        "fontWeight": "500 - Medium",
+        "uppercase": false,
+        "google": false,
+        "source": "heading"
+      }
+    },
+    "fontVariables": {
+      "headings": {
+        "fontFamily": "Inter",
+        "fontWeight": "700 - Bold",
+        "uppercase": false,
+        "google": true
+      },
+      "bodyText": {
+        "fontFamily": "Inter",
+        "fontWeight": "400 - Regular",
+        "uppercase": false,
+        "google": true
+      },
+      "buttons": {
+        "fontFamily": "",
+        "fontWeight": "500 - Medium",
+        "uppercase": false,
+        "google": false,
+        "source": "heading"
+      },
+      "updatedAt": "2026-07-21T00:00:00.000Z"
+    },
+    "customFonts": [],
+    "readiness": {
+      "hasColorVariables": true,
+      "hasBrandColors": true,
+      "hasLogo": false,
+      "hasBrandVoice": false,
+      "hasFonts": false,
+      "isReady": false
     }
-  },
-  "fontVariables": {
-    "headings": {
-      "fontFamily": "Inter",
-      "fontWeight": "700 - Bold",
-      "uppercase": false,
-      "google": true
-    },
-    "bodyText": {
-      "fontFamily": "Inter",
-      "fontWeight": "400 - Regular",
-      "uppercase": false,
-      "google": true
-    },
-    "buttons": {
-      "fontFamily": "",
-      "fontWeight": "500 - Medium",
-      "uppercase": false,
-      "google": false,
-      "source": "heading"
-    },
-    "updatedAt": "2026-07-21T00:00:00.000Z"
-  },
-  "customFonts": [],
-  "readiness": {
-    "hasColorVariables": true,
-    "hasBrandColors": true,
-    "hasLogo": false,
-    "hasBrandVoice": false,
-    "hasFonts": false,
-    "isReady": false
   }
 }
 ```
 
 Readiness notes:
 
-- `readiness.isReady` means UXON has color variables, brand colors, and at least one logo.
-- `hasBrandVoice` and `hasFonts` are useful quality signals, not hard blockers.
+- `isReady` means UXON has color variables, brand colors, and at least one logo.
+- `hasBrandVoice` and `hasFonts` are useful quality signals, but they do not block `isReady`.
 - `logo.light` is the light-coloured or white logo variant used on dark backgrounds.
 - `logo.dark` is the dark-coloured logo variant used on light backgrounds.
 - `logo.favicon` is the square icon used for browser/app metadata.
@@ -700,51 +818,31 @@ Common failures:
 
 Purpose:
 
-- Apply explicit manual branding adjustments for a sub-account.
-- Use this for quick color variable, palette, logo, font, custom font, or brand voice corrections before landing page work.
+- Update editable branding fields for a sub-account.
+- Use this only when the user explicitly asks for branding adjustments.
 
 Required input:
 
 - `siteId`
-- At least one editable field.
+- At least one of `colorVariables`, `brandColors`, `logo`, `fonts`, `customFonts`, `paletteName`, or `brandVoice`
 
 Editable fields:
 
-- `colorVariables`: named landing page colors.
-- `brandColors`: ordered palette array. Send only when replacing the saved palette.
+- `colorVariables`: named landing page colors. Preferred keys are `pageBackground`, `headings`, `bodyText`, `button`, `buttonText`, `lightBackground`, `darkBackground`, and `starRating`.
+- `brandColors`: ordered palette array. Send this only when intentionally replacing the brand color palette.
 - `logo`: direct HTTP/HTTPS image URLs by role.
 - `fonts`: heading/body/button font variables. Supported slots are `headings`, `bodyText`, and `buttons`. Each slot accepts `fontFamily`, `fontWeight`, `uppercase`, `google`, and for buttons `source: "heading" | "body"`.
 - `customFonts`: custom font URL imports. Each font needs a `name` and one or more direct `.woff2`, `.woff`, `.ttf`, or `.otf` URLs. UXON imports and hosts successful files.
 - `paletteName`: current palette label.
 - `brandVoice`: brand voice guidance text.
 
-Preferred `colorVariables` keys:
-
-- `pageBackground`
-- `headings`
-- `bodyText`
-- `button`
-- `buttonText`
-- `lightBackground`
-- `darkBackground`
-- `starRating`
-
-Compatibility keys also accepted:
-
-- `page-background`
-- `body-text`
-- `button-background`
-- `button-text`
-- `light-background`
-- `dark-background`
-- `star-rating`
-
 Validation notes:
 
-- This command is partial. Omitted fields are preserved.
-- Color values must be 3- or 6-digit hex values, with or without `#`.
-- UXON normalizes saved values to uppercase `#RRGGBB`.
+- Colour values must be 3- or 6-digit hex values, with or without `#`.
+- UXON normalizes saved hex values to uppercase `#RRGGBB`.
+- `branding.update` is partial. Omitted fields are preserved.
 - Font weights can use UXON labels such as `400 - Regular` and `700 - Bold`, or numeric weights such as `400` and `700`.
+- Existing kebab-case color variable keys are also accepted: `page-background`, `body-text`, `button-background`, `button-text`, `light-background`, `dark-background`, `star-rating`.
 - `button` maps to UXON's primary button background color.
 - Logo values must be direct HTTP/HTTPS image URLs.
 - `logo.light` should be a light-coloured or white logo for dark backgrounds.
@@ -754,7 +852,6 @@ Validation notes:
 - Omitted font slots are preserved.
 - Use the web app or dedicated logo workflows for binary file uploads when no direct image URL exists.
 - Use the web app or dedicated font upload workflow for binary font uploads when no direct font URL exists.
-- Run `branding.get` after every update and confirm the saved values.
 
 Request example:
 
@@ -855,13 +952,12 @@ Partial update example:
 
 Expected output keys:
 
-- `data.siteId`
 - `data.updatedFields[]`
 - `data.branding`
 
 Common failures:
 
-- `400` no editable fields, invalid color, invalid logo URL, invalid font URL, or missing `siteId`
+- `400` invalid hex color, invalid logo URL, invalid font URL, or no editable field supplied
 - `404` sub-account not found
 
 ---
@@ -1624,6 +1720,524 @@ Expected output keys:
 
 ---
 
+## Audiences
+
+Audience commands manage reusable targeting rules for a sub-account. Use them before experiments or personalization when the user wants targeting that can be reused in the dashboard.
+
+Agent workflow:
+
+- Use `audiences.list` first to find existing system and custom audiences.
+- Use a returned `id` for custom audiences.
+- Use `system:<systemKey>` for system audiences, for example `system:all-visitors`.
+- When an `audienceId` is assigned to an experiment or personalization experience, UXON snapshots the current rules at save time. Later edits to the saved audience do not automatically change campaigns already using an older snapshot.
+- To refresh a campaign snapshot, update that campaign or experience and send the `audienceId` again.
+
+Audience rule shape:
+
+```json
+{
+  "operator": "and",
+  "conditions": [
+    { "field": "country", "operator": "equals", "value": "US" },
+    { "field": "hostname", "operator": "equals", "value": "www.example.com" }
+  ]
+}
+```
+
+Supported fields:
+
+- `channel`
+- `event_name`
+- `utm_source`
+- `utm_medium`
+- `utm_campaign`
+- `utm_content`
+- `device`
+- `visitor_type`
+- `country`
+- `region`
+- `hostname`
+- `browser_language`
+- `viewport`
+- `query_parameter`
+- `url`
+- `referrer`
+
+Supported operators:
+
+- `contains`
+- `equals`
+- `starts_with`
+- `ends_with`
+
+### `audiences.list`
+
+Purpose:
+
+- List saved system and custom audiences for one sub-account.
+- Use before assigning `audienceId` to experiments or personalization experiences.
+
+Required input:
+
+- `siteId`
+
+Optional input:
+
+- `page`, `perPage`, `search`, `type`: `all`, `system`, or `custom`
+
+Request example:
+
+```json
+{
+  "command": "audiences.list",
+  "input": {
+    "siteId": "site_uuid",
+    "search": "US",
+    "type": "all",
+    "page": 1,
+    "perPage": 10
+  }
+}
+```
+
+Expected output keys:
+
+- `data.audiences[]`
+- `id`, `name`, `type`, `systemKey`, `rules`, `estimatedSize`
+- `pagination`
+
+Common failures:
+
+- `403` experiments or personalization management is not included in the plan.
+- `404` or scope errors when the API key cannot access the requested sub-account.
+
+### `audiences.get`
+
+Purpose:
+
+- Get one saved audience with its current rules.
+- Use this before changing an existing custom audience or before explaining what an audience targets.
+
+Required input:
+
+- `siteId`
+- one of `audienceId` or `id`
+
+Request example:
+
+```json
+{
+  "command": "audiences.get",
+  "input": {
+    "siteId": "site_uuid",
+    "audienceId": "audience_uuid"
+  }
+}
+```
+
+Expected output keys:
+
+- `data.audience`
+- `id`, `name`, `type`, `systemKey`, `description`
+- `rules`
+- `estimatedSize`
+- `createdAt`, `updatedAt`
+
+Common failures:
+
+- `400` `audienceId` or `id` is missing.
+- `404` audience not found or outside the API key scope.
+
+### `audiences.create`
+
+Purpose:
+
+- Create a custom saved audience.
+
+Required input:
+
+- `siteId`
+- `name`
+
+Optional input:
+
+- `description`
+- `rules`
+
+Request example:
+
+```json
+{
+  "command": "audiences.create",
+  "input": {
+    "siteId": "site_uuid",
+    "name": "US desktop visitors on pricing",
+    "description": "Reusable audience for pricing tests.",
+    "rules": {
+      "operator": "and",
+      "conditions": [
+        { "field": "country", "operator": "equals", "value": "US" },
+        { "field": "device", "operator": "equals", "value": "desktop" },
+        { "field": "url", "operator": "contains", "value": "/pricing" }
+      ]
+    }
+  }
+}
+```
+
+Expected output keys:
+
+- `data.audience`
+- `id`, `name`, `type: "custom"`, `description`
+- `rules`
+- `estimatedSize`
+- `createdAt`, `updatedAt`
+
+Common failures:
+
+- `400` name is missing.
+- `400` invalid rule field, operator, or empty value.
+- `400` invalid rule group shape.
+
+### `audiences.update`
+
+Purpose:
+
+- Update a custom audience name, description, or rules.
+- Use when the saved audience itself should change for future selections.
+
+Required input:
+
+- `siteId`
+- one of `audienceId` or `id`
+
+Optional input:
+
+- `name`
+- `description`
+- `rules`
+
+Request example:
+
+```json
+{
+  "command": "audiences.update",
+  "input": {
+    "siteId": "site_uuid",
+    "audienceId": "audience_uuid",
+    "name": "US paid traffic",
+    "rules": {
+      "operator": "and",
+      "conditions": [
+        { "field": "country", "operator": "equals", "value": "US" },
+        { "field": "utm_medium", "operator": "equals", "value": "cpc" }
+      ]
+    }
+  }
+}
+```
+
+Expected output keys:
+
+- `data.audience`
+- `id`, `name`, `type`, `systemKey`, `description`
+- `rules`
+- `estimatedSize`
+- `createdAt`, `updatedAt`
+
+Common failures:
+
+- `400` no `audienceId` or `id`.
+- `400` no valid name after trimming.
+- `400` invalid rule field, operator, or value.
+- `400` system audiences cannot be updated.
+- `404` audience not found or outside scope.
+
+### `audiences.delete`
+
+Purpose:
+
+- Delete a custom saved audience.
+- Use only when the user clearly wants to remove the saved reusable audience.
+
+Required input:
+
+- `siteId`
+- one of `audienceId` or `id`
+
+Request example:
+
+```json
+{
+  "command": "audiences.delete",
+  "input": {
+    "siteId": "site_uuid",
+    "audienceId": "audience_uuid"
+  }
+}
+```
+
+Expected output keys:
+
+- `data.success`
+- `data.audience.id`
+- `data.audience.deleted`
+
+Common failures:
+
+- `400` system audiences cannot be deleted.
+- `400` no `audienceId` or `id`.
+- `404` audience not found or outside scope.
+
+---
+
+## Page Groups
+
+Page group commands manage reusable Multi-page URL targeting. Use them when the user wants a named page scope such as "Pricing pages", "Service pages", or "All blog articles".
+
+Agent workflow:
+
+- Use `page_groups.list` before creating a duplicate group.
+- Use `page_groups.create` when the user defines a reusable group from URL rules.
+- Use a returned `pageGroupId` in `personalization.pageScope` with `source: "page_group"`.
+- For one-off URL matching that does not need to be saved, use `pageScope.source: "url_patterns"` on personalization instead.
+
+Page group rule shape:
+
+```json
+{
+  "operator": "and",
+  "conditions": [
+    { "type": "include", "operator": "contains", "value": "/pricing" },
+    { "type": "exclude", "operator": "contains", "value": "/thank-you" }
+  ]
+}
+```
+
+Rules require at least one `include` condition. Supported operators are `is`, `contains`, `starts_with`, and `ends_with`.
+
+### `page_groups.list`
+
+Purpose:
+
+- List saved Page groups for Multi-page targeting.
+
+Required input:
+
+- `siteId`
+
+Optional input:
+
+- `page`, `perPage`, `search`
+
+Request example:
+
+```json
+{
+  "command": "page_groups.list",
+  "input": {
+    "siteId": "site_uuid",
+    "search": "pricing",
+    "page": 1,
+    "perPage": 10
+  }
+}
+```
+
+Expected output keys:
+
+- `data.pageGroups[]`
+- `id`, `siteId`, `name`, `description`
+- `rules`
+- `defaultPreviewUrl`
+- `createdAt`, `updatedAt`
+- `pagination`
+
+Common failures:
+
+- `403` experiments or personalization management is not included in the plan.
+- `404` or scope errors when the API key cannot access the requested sub-account.
+
+### `page_groups.get`
+
+Purpose:
+
+- Get one saved Page group with URL rules and default editor preview URL.
+
+Required input:
+
+- `siteId`
+- one of `pageGroupId` or `id`
+
+Request example:
+
+```json
+{
+  "command": "page_groups.get",
+  "input": {
+    "siteId": "site_uuid",
+    "pageGroupId": "page_group_uuid"
+  }
+}
+```
+
+Expected output keys:
+
+- `data.pageGroup`
+- `id`, `siteId`, `name`, `description`
+- `rules`
+- `defaultPreviewUrl`
+- `createdAt`, `updatedAt`
+
+Common failures:
+
+- `400` `pageGroupId` or `id` is missing.
+- `404` Page group not found or outside scope.
+
+### `page_groups.create`
+
+Purpose:
+
+- Create a saved Page group.
+
+Required input:
+
+- `siteId`
+- `name`
+- `rules`
+
+Optional input:
+
+- `description`
+- `defaultPreviewUrl`
+
+Request example:
+
+```json
+{
+  "command": "page_groups.create",
+  "input": {
+    "siteId": "site_uuid",
+    "name": "Pricing pages",
+    "description": "All public pricing URLs except thank-you pages.",
+    "defaultPreviewUrl": "https://www.example.com/pricing",
+    "rules": {
+      "operator": "and",
+      "conditions": [
+        { "type": "include", "operator": "contains", "value": "/pricing" },
+        { "type": "exclude", "operator": "contains", "value": "/thank-you" }
+      ]
+    }
+  }
+}
+```
+
+Expected output keys:
+
+- `data.pageGroup`
+- `id`, `siteId`, `name`, `description`
+- `rules`
+- `defaultPreviewUrl`
+- `createdAt`, `updatedAt`
+
+Common failures:
+
+- `400` name is missing.
+- `400` rules are missing or have no `include` condition.
+- `400` invalid rule operator or empty value.
+- `400` invalid `defaultPreviewUrl`.
+
+### `page_groups.update`
+
+Purpose:
+
+- Update a saved Page group name, description, default preview URL, or URL rules.
+
+Required input:
+
+- `siteId`
+- one of `pageGroupId` or `id`
+
+Optional input:
+
+- `name`
+- `description`
+- `defaultPreviewUrl`
+- `rules`
+
+Request example:
+
+```json
+{
+  "command": "page_groups.update",
+  "input": {
+    "siteId": "site_uuid",
+    "pageGroupId": "page_group_uuid",
+    "defaultPreviewUrl": "https://www.example.com/pricing",
+    "rules": {
+      "operator": "and",
+      "conditions": [
+        { "type": "include", "operator": "starts_with", "value": "/pricing" },
+        { "type": "exclude", "operator": "contains", "value": "/pricing/internal" }
+      ]
+    }
+  }
+}
+```
+
+Expected output keys:
+
+- `data.pageGroup`
+- `id`, `siteId`, `name`, `description`
+- `rules`
+- `defaultPreviewUrl`
+- `createdAt`, `updatedAt`
+
+Common failures:
+
+- `400` no `pageGroupId` or `id`.
+- `400` no valid name after trimming.
+- `400` rules are invalid or have no `include` condition.
+- `400` invalid `defaultPreviewUrl`.
+- `404` Page group not found or outside scope.
+
+### `page_groups.delete`
+
+Purpose:
+
+- Delete a saved Page group.
+- Use only after the user confirms the reusable group is no longer needed.
+
+Required input:
+
+- `siteId`
+- one of `pageGroupId` or `id`
+
+Request example:
+
+```json
+{
+  "command": "page_groups.delete",
+  "input": {
+    "siteId": "site_uuid",
+    "pageGroupId": "page_group_uuid"
+  }
+}
+```
+
+Expected output keys:
+
+- `data.success`
+- `data.pageGroup.id`
+- `data.pageGroup.deleted`
+
+Common failures:
+
+- `400` no `pageGroupId` or `id`.
+- `404` Page group not found or outside scope.
+
+---
+
 ## Experiments
 
 ### `experiments.list`
@@ -1727,10 +2341,13 @@ Optional tuning fields:
 - `testTrigger`: `entry`, `visits`
 - `visitorType`: `all-visitors`, `new-visitors`, `returning-visitors`
 - `deviceType`: `all-devices`, `desktop-only`, `mobile-only`
+- `controlLabel`, `variantLabel`
 - `trafficAllocation` (or `trafficSplit`)
 - `trafficFilters`
 - `urlPatterns`
 - `geoFilters`
+- `audienceId`
+- `audienceRules`
 - `preserveRedirectParams` (default `true`)
 
 Critical note:
@@ -1740,9 +2357,11 @@ Critical note:
 - Bounce cannot be combined with another goal.
 - URL Patterns can be used on Control or Variant, not both.
 - URL Patterns support up to 5 total conditions.
-- `preserveRedirectParams` keeps source query parameters on experiment redirects unless set to `false`.
-- Use `experiments.set_status` with `Running` to launch.
+- `preserveRedirectParams` defaults to `true`. When a redirect sends visitors to another URL, UXON keeps UTMs, click IDs, and other query parameters unless this is set to `false`.
+- Use `experiments.set_status` with `Running` only when you deliberately chose the draft/two-step flow. Prefer `experiments.create_and_launch` for complete redirect launches.
 - `trafficFilters` are exact string key-value filters. Runtime compares stored tracking value exactly to the provided value.
+- If `audienceId` is sent, UXON snapshots that audience's current rules into the experiment. Later changes to the saved audience do not automatically change this experiment.
+- Running experiments can use saved Audience rules evaluated by Pixel Core v6.
 - `trafficFilters` do not support regex, operators, arrays, includes/contains matching, or country targeting.
 - Common app fields: `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`.
 - Other stored tracking keys that can be matched when present: `utm_term`, `utm_id`, `utm_source_platform`, `gclid`, `gbraid`, `wbraid`, `fbclid`, `msclkid`, `ttclid`, `li_fat_id`, `twclid`.
@@ -1844,6 +2463,100 @@ Common failures:
 - `403` external sources not allowed by plan
 - `403` traffic or Geo filters not allowed by plan
 
+### `experiments.create_and_launch`
+
+Purpose:
+
+- Create and launch a modern A/B/n experiment in one command.
+- Use this when an agent has already resolved the Control page, destination pages, goals, and optional audience.
+- Supports one Control plus up to four variants.
+
+Required input:
+
+- `siteId`
+- `idempotencyKey`
+- `nickname`
+- `selectedGoals`, `goalId`, or `goal`
+- `control`
+- `variants[]`
+
+Control:
+
+- `source` or `sourceType`: `uxon`, `external`, or `url_patterns`
+- `trafficWeight`
+- For UXON: `landingPageId` and `landingPageVariantId`
+- For external: `pageUrl`
+- For Multi-page: `urlPatterns`
+
+Variants:
+
+- `experienceType`: `redirect`
+- `trafficWeight`
+- For redirect to UXON: `sourceType: "uxon"`, `landingPageId`, and `landingPageVariantId`
+- For redirect to external: `sourceType: "external"` and `pageUrl`
+
+Important:
+
+- Control plus all variants must total `100` traffic weight.
+- `experiments.create_and_launch` does not launch edit-original variants until Page editor change delivery is ready. Use `experiments.create` for those drafts.
+- Never guess UXON landing page variant IDs. Use `landing_pages.get` or `reports.landing_page.details` first.
+- `preserveRedirectParams` defaults to `true`.
+- Use the older `experiments.create` only when a legacy A/B-only integration needs the old shape.
+
+Request example:
+
+```json
+{
+  "command": "experiments.create_and_launch",
+  "input": {
+    "siteId": "site_uuid",
+    "idempotencyKey": "homepage-headline-abn-2026-07-30-001",
+    "nickname": "Homepage headline A/B/n",
+    "selectedGoals": [{ "id": "lead_goal_uuid", "name": "Lead" }],
+    "control": {
+      "name": "Control",
+      "source": "uxon",
+      "landingPageId": "lp_uuid",
+      "landingPageVariantId": "lpv_control_uuid",
+      "trafficWeight": 40
+    },
+    "variants": [
+      {
+        "name": "Variant B",
+        "experienceType": "redirect",
+        "sourceType": "uxon",
+        "landingPageId": "lp_uuid",
+        "landingPageVariantId": "lpv_variant_b_uuid",
+        "trafficWeight": 30
+      },
+      {
+        "name": "Variant C",
+        "experienceType": "redirect",
+        "sourceType": "external",
+        "pageUrl": "https://www.example.com/variant-c",
+        "trafficWeight": 30
+      }
+    ],
+    "preserveRedirectParams": true
+  }
+}
+```
+
+Expected output keys:
+
+- `data.experiment.id`
+- `data.experiment.status`
+- `data.launch.experiment.status`
+- `data.nextCommands`
+
+Common failures:
+
+- `400` traffic weights do not total 100
+- `400` missing UXON landing page or variant IDs
+- `400` missing external URL
+- `400` invalid Multi-page rules
+- `403` plan does not allow A/B/n, external pages, Multi-page, or advanced audience targeting
+
 ### `experiments.update`
 
 Purpose:
@@ -1865,13 +2578,15 @@ Optional input:
 - `deviceType`: `all-devices`, `desktop-only`, `mobile-only`
 - `trafficFilters`
 - `geoFilters`
+- `audienceId`
+- `audienceRules`
 - `preserveRedirectParams`
 
 Important behavior:
 
 - Status changes are blocked here.
 - Use `experiments.set_status` for lifecycle transitions.
-- Target pages, URL Patterns side, and selected goals are chosen at creation. The app detail page treats those as setup fields, not normal post-create edits.
+- Target pages, URL Patterns, selected goals, labels, and audience snapshots can be updated before launch. Running experiments still enforce domain, URL Pattern, Geo, and audience runtime checks.
 
 Request example:
 
@@ -1924,6 +2639,481 @@ Launch checks:
 - Valid external URL sources when external pages are used.
 - Plan support for cross-domain sources.
 
+---
+
+## Personalization
+
+Personalization commands manage campaign setup for page scope, targeted experiences, impact measurement, goals, and redirect parameter behavior. They intentionally manage setup only until the personalization page editor and pixel runtime are wired.
+
+Agent workflow:
+
+- Use `personalization.list` to find campaigns.
+- Use `personalization.get` before updating a campaign.
+- Use `page_groups.list` before assigning `pageScope.source: "page_group"`.
+- Use `audiences.list` before assigning an experience `audienceId`.
+- Use `personalization.set_status` to move campaigns through `Draft`, `Running`, `Paused`, and `Ended`.
+- Use `preserveRedirectParams` only when redirect experiences exist. It defaults to `true` and keeps UTMs, click IDs, and other query parameters on redirect destinations.
+
+Page scope examples:
+
+```json
+{
+  "source": "page_group",
+  "pageGroupId": "page_group_uuid"
+}
+```
+
+```json
+{
+  "source": "url_patterns",
+  "urlPatterns": {
+    "operator": "and",
+    "conditions": [
+      { "type": "include", "operator": "contains", "value": "/pricing" },
+      { "type": "exclude", "operator": "contains", "value": "/thank-you" }
+    ]
+  }
+}
+```
+
+```json
+{
+  "source": "external",
+  "pageUrl": "https://www.example.com/pricing"
+}
+```
+
+Experience examples:
+
+```json
+{
+  "name": "US offer",
+  "experienceType": "redirect",
+  "sourceType": "external",
+  "pageUrl": "https://www.example.com/us-offer",
+  "audienceId": "audience_uuid"
+}
+```
+
+```json
+{
+  "name": "Edit original page",
+  "experienceType": "edit_original_page",
+  "sourceType": "original",
+  "audienceId": "system:all-visitors"
+}
+```
+
+### `personalization.list`
+
+Purpose:
+
+- List personalization campaigns for one sub-account.
+
+Required input:
+
+- `siteId`
+
+Optional input:
+
+- `page`, `perPage`
+
+Request example:
+
+```json
+{
+  "command": "personalization.list",
+  "input": {
+    "siteId": "site_uuid",
+    "page": 1,
+    "perPage": 10
+  }
+}
+```
+
+Expected output keys:
+
+- `data.personalizations[]`
+- `id`, `nickname`, `status`, `goal`
+- `experienceCount`
+- `measureImpactEnabled`
+- `originalComparisonPercentage`
+- `preserveRedirectParams`
+- `createdAt`, `updatedAt`, `startedAt`, `endedAt`
+- `pagination`
+
+Common failures:
+
+- `403` personalization is not included in the plan.
+- `404` or scope errors when the API key cannot access the requested sub-account.
+
+### `personalization.get`
+
+Purpose:
+
+- Get one personalization campaign with page scope, experiences, audience snapshots, goals, and settings.
+
+Required input:
+
+- `siteId`
+- one of `personalizationId`, `campaignId`, or `id`
+
+Request example:
+
+```json
+{
+  "command": "personalization.get",
+  "input": {
+    "siteId": "site_uuid",
+    "personalizationId": "personalization_uuid"
+  }
+}
+```
+
+Expected output keys:
+
+- `data.personalization`
+- `id`, `nickname`, `status`, `campaignType`, `hypothesis`
+- `goals[]`
+- `pageScope.source`, `pageScope.pageGroup`, `pageScope.urlPatterns`, `pageScope.pageUrl`
+- `experiences[]`
+- `experiences[].experienceType`, `sourceType`, `pageUrl`, `landingPageId`, `landingPageVariantId`
+- `experiences[].audience.id`, `audience.name`, `audience.rules`
+- `measureImpactEnabled`
+- `originalComparisonPercentage`
+- `preserveRedirectParams`
+- `createdAt`, `updatedAt`, `startedAt`, `endedAt`
+
+Common failures:
+
+- `400` `personalizationId`, `campaignId`, or `id` is missing.
+- `403` personalization is not included in the plan.
+- `404` personalization not found or outside scope.
+
+### `personalization.create`
+
+Purpose:
+
+- Create a Draft personalization campaign.
+
+Required input:
+
+- `siteId`
+- `nickname`
+
+Optional input:
+
+- `pageScope`
+- `experiences`
+- `selectedGoals`
+- `measureImpactEnabled`
+- `originalComparisonPercentage`
+- `preserveRedirectParams`
+
+Request example:
+
+```json
+{
+  "command": "personalization.create",
+  "input": {
+    "siteId": "site_uuid",
+    "nickname": "Geo offer personalization",
+    "pageScope": {
+      "source": "page_group",
+      "pageGroupId": "page_group_uuid"
+    },
+    "experiences": [
+      {
+        "name": "US visitors",
+        "experienceType": "redirect",
+        "sourceType": "external",
+        "pageUrl": "https://www.example.com/us-offer",
+        "audienceId": "audience_uuid"
+      }
+    ],
+    "measureImpactEnabled": true,
+    "originalComparisonPercentage": 5,
+    "preserveRedirectParams": true
+  }
+}
+```
+
+Expected output keys:
+
+- `data.personalization`
+- `id`, `nickname`, `status: "Draft"`, `campaignType: "personalization"`
+- `goals[]`
+- `pageScope`
+- `experiences[]`
+- `experiences[].audience.rules`
+- `measureImpactEnabled`
+- `originalComparisonPercentage`
+- `preserveRedirectParams`
+- `createdAt`, `updatedAt`
+
+Common failures:
+
+- `400` nickname is missing.
+- `400` selected Page group was not found.
+- `400` invalid page scope.
+- `400` invalid experience setup.
+- `400` selected audience was not found.
+- `400` invalid goals or Bounce combined with another goal.
+- `403` personalization is not included in the plan.
+
+### `personalization.create_and_launch`
+
+Purpose:
+
+- Create and launch a personalization campaign in one command.
+- Use this when page scope, targeted experiences, audiences, and goals are already resolved.
+
+Required input:
+
+- `siteId`
+- `idempotencyKey`
+- `nickname`
+- `pageScope`
+- `experiences[]`
+
+Optional input:
+
+- `selectedGoals`, `goalId`, or `goal`
+- `measureImpactEnabled`
+- `originalComparisonPercentage`
+- `preserveRedirectParams`
+- `campaignPriority`
+
+Important:
+
+- Each active experience must be complete before launch.
+- `personalization.create_and_launch` launches redirect experiences only. For edit-original experiences, create a draft and use the Page editor flow before launch.
+- `pageScope.source` supports `uxon`, `external`, `url_patterns`, and `page_group`.
+- Experience `audienceId` can be a saved audience UUID or `system:<key>`.
+- `measureImpactEnabled` defaults to on; `originalComparisonPercentage` defaults through the campaign rules when omitted.
+- Use `personalization.create` + `personalization.set_status` only when a legacy integration needs a two-step Draft then launch flow.
+
+Request example:
+
+```json
+{
+  "command": "personalization.create_and_launch",
+  "input": {
+    "siteId": "site_uuid",
+    "idempotencyKey": "paid-search-homepage-2026-07-30-001",
+    "nickname": "Paid search homepage message",
+    "pageScope": {
+      "source": "external",
+      "pageUrl": "https://www.example.com/"
+    },
+    "experiences": [
+      {
+        "name": "Paid search message",
+        "experienceType": "redirect",
+        "sourceType": "external",
+        "pageUrl": "https://www.example.com/paid-search-homepage",
+        "audienceId": "system:paid-search"
+      }
+    ],
+    "measureImpactEnabled": true,
+    "originalComparisonPercentage": 5
+  }
+}
+```
+
+Expected output keys:
+
+- `data.personalization.id`
+- `data.personalization.status`
+- `data.launch.personalization.status`
+- `data.nextCommands`
+
+Common failures:
+
+- `400` invalid or incomplete page scope
+- `400` missing active experience
+- `400` selected Page group or audience was not found
+- `400` invalid goals or Bounce combined with another goal
+- `403` personalization, external pages, Multi-page, or advanced audience targeting is not included in the plan
+
+### `personalization.update`
+
+Purpose:
+
+- Update a personalization Draft's setup, page scope, experiences, goals, measurement, or redirect parameter behavior.
+
+Required input:
+
+- `siteId`
+- one of `personalizationId`, `campaignId`, or `id`
+
+Optional input:
+
+- `nickname` or `campaignTitle`
+- `hypothesis`
+- `pageScope`
+- `experiences` or `personalizationExperiences`
+- `selectedGoals`
+- `goalId` or `goal`
+- `measureImpactEnabled`
+- `originalComparisonPercentage`
+- `preserveRedirectParams`
+
+Important behavior:
+
+- Status changes are blocked here. Use `personalization.set_status`.
+- When `experiences` is sent, UXON replaces the campaign's experience list with the provided list.
+- Experience `audienceId` snapshots the saved audience rules at save time.
+- Later audience edits do not automatically alter already-saved personalization experiences.
+- `pageScope.source` supports `uxon`, `external`, `url_patterns`, and `page_group`.
+
+Request example:
+
+```json
+{
+  "command": "personalization.update",
+  "input": {
+    "siteId": "site_uuid",
+    "personalizationId": "personalization_uuid",
+    "nickname": "Pricing personalization",
+    "pageScope": {
+      "source": "page_group",
+      "pageGroupId": "page_group_uuid"
+    },
+    "experiences": [
+      {
+        "name": "US visitors",
+        "experienceType": "redirect",
+        "sourceType": "external",
+        "pageUrl": "https://www.example.com/us-offer",
+        "audienceId": "audience_uuid"
+      },
+      {
+        "name": "All other visitors",
+        "experienceType": "edit_original_page",
+        "sourceType": "original",
+        "audienceId": "system:all-visitors"
+      }
+    ],
+    "measureImpactEnabled": true,
+    "originalComparisonPercentage": 5,
+    "preserveRedirectParams": true
+  }
+}
+```
+
+Expected output keys:
+
+- `data.personalization`
+- `id`, `nickname`, `status`
+- `goals[]`
+- `pageScope`
+- `experiences[]`
+- `experiences[].audience.rules`
+- `measureImpactEnabled`
+- `originalComparisonPercentage`
+- `preserveRedirectParams`
+- `updatedAt`
+
+Common failures:
+
+- `400` no fields provided to update.
+- `400` status was sent to update instead of `personalization.set_status`.
+- `400` selected Page group was not found.
+- `400` selected audience was not found.
+- `400` invalid page scope, experience setup, goals, or measurement percentage.
+- `403` personalization is not included in the plan.
+- `404` personalization not found or outside scope.
+
+### `personalization.set_status`
+
+Purpose:
+
+- Set personalization status to `Draft`, `Running`, `Paused`, or `Ended`.
+
+Required input:
+
+- `siteId`
+- one of `personalizationId`, `campaignId`, or `id`
+- `status`
+
+Allowed values:
+
+- `Draft`
+- `Running`
+- `Paused`
+- `Ended`
+
+Request example:
+
+```json
+{
+  "command": "personalization.set_status",
+  "input": {
+    "siteId": "site_uuid",
+    "personalizationId": "personalization_uuid",
+    "status": "Paused"
+  }
+}
+```
+
+Expected output keys:
+
+- `data.personalization.id`
+- `data.personalization.status`
+- `data.personalization.updatedAt`
+
+Common failures:
+
+- `400` `personalizationId`, `campaignId`, or `id` is missing.
+- `403` personalization is not included in the plan.
+- `404` personalization not found or outside scope.
+
+## Reports
+
+### `reports.account_health`
+
+Purpose:
+
+- Return a concise account health snapshot across landing pages, experiments, personalization, domains, and key reporting summaries.
+- Use this as the first command for broad dashboard/account checks before drilling into specific pages or campaigns.
+
+Optional input:
+
+- `siteId`; omit to check accessible sub-accounts
+- `maxSites`; default `10`, maximum `25`
+- `dateRange`, `from`, `to`, `timezone`
+
+Request example:
+
+```json
+{
+  "command": "reports.account_health",
+  "input": {
+    "dateRange": "last-30-days",
+    "maxSites": 10
+  }
+}
+```
+
+Expected output keys:
+
+- `data.accountHealth.generatedAt`
+- `data.accountHealth.returnedSites`
+- `data.accountHealth.availableSites`
+- `data.accountHealth.sites[]`
+- `sites[].landingPages`
+- `sites[].experiments`
+- `sites[].personalization`
+- `sites[].domains`
+- `sites[].attentionItems[]`
+- `data.accountHealth.nextCommands`
+
+Common failures:
+
+- `400` invalid date range
+- `403` API key cannot access the requested sub-account
+
 ### `reports.experiments.summary`
 
 Purpose:
@@ -1966,7 +3156,7 @@ Expected output keys:
 
 Purpose:
 
-- Detailed experiment record plus KPI comparison.
+- Detailed experiment record, KPI comparison, and experience-level decision context.
 
 Required input:
 
@@ -2003,6 +3193,7 @@ Expected output keys:
 - `data.experiment.id`
 - `data.experiment.nickname`
 - `data.experiment.status`
+- `data.experiment.experiences[]`
 - `data.experiment.controlSource`
 - `data.experiment.variantSource`
 - `data.experiment.controlLandingPage`
@@ -2024,12 +3215,19 @@ Expected output keys:
 - `data.metrics.conversionRate`
 - `data.metrics.revenue`
 - `data.metrics.probabilityToWin`
+- `data.experienceReport.experiences[]`
+- `data.experienceReport.baselineExperienceId`
+- `data.experienceReport.comparisonExperienceIds[]`
+- `data.experienceReport.decisionStatus`
+- `data.experienceReport.decisionConfidence`
+- `data.experienceReport.lift`
+- `data.experienceReport.decision`
 
 ### `reports.experiment.chart`
 
 Purpose:
 
-- Chart-ready time series for sessions, goals, revenue, conversion rate.
+- Chart-ready time series for sessions, goals, revenue, and conversion rate by experiment experience.
 
 Required input:
 
@@ -2067,16 +3265,24 @@ Expected output keys:
 - `data.granularity`
 - `data.experiment.goals`
 - `data.experiment.selectedConversionGoalId`
+- `data.series[]`
+- `data.series[].id`
+- `data.series[].key`
+- `data.series[].name`
+- `data.series[].role`
+- `data.series[].isBaseline`
 - `data.sessions[]`
 - `data.goals[]`
 - `data.revenue[]`
 - `data.conversionRate[]`
 
+Each metric row contains `bucket` plus one key per `data.series[]` entry. Use `data.series[].key` to map chart columns back to Control and each variant/experience.
+
 ### `reports.experiment.channels`
 
 Purpose:
 
-- Channel-level performance split by control vs variant.
+- Channel-level performance by experiment experience, including legacy control/variant summary fields for simple A/B cases.
 
 Required input:
 
@@ -2113,6 +3319,7 @@ Expected output keys:
 
 - `data.experiment.goals`
 - `data.experiment.selectedConversionGoalId`
+- `data.series[]`
 - `data.rows[]`
 - `data.rows[].channel`
 - `data.rows[].controlSessions`
@@ -2121,7 +3328,15 @@ Expected output keys:
 - `data.rows[].variantConversions`
 - `data.rows[].lift`
 - `data.rows[].confidence`
-- `controlSessions`, `variantSessions`, `controlConversions`, `variantConversions`, `lift`, `confidence`
+- `data.rows[].metrics[]`
+- `data.rows[].metrics[].experienceId`
+- `data.rows[].metrics[].key`
+- `data.rows[].metrics[].sessions`
+- `data.rows[].metrics[].conversions`
+- `data.rows[].metrics[].conversionRate`
+- `data.rows[].comparisons[]`
+
+Use `metrics[]` and `comparisons[]` for modern A/B/n experiments. The `control*` and `variant*` fields are kept for backwards-compatible simple A/B summaries.
 
 ---
 
@@ -2666,31 +3881,43 @@ curl -X POST 'https://uxon.ai/api/external/commands' \
   }'
 ```
 
-### cURL: experiments.create (UXON source)
+### cURL: experiments.create_and_launch (UXON source)
 
 ```bash
 curl -X POST 'https://uxon.ai/api/external/commands' \
   -H 'Authorization: Bearer uxon_live_REPLACE_WITH_REAL_KEY' \
   -H 'Content-Type: application/json' \
   -d '{
-    "command":"experiments.create",
+    "command":"experiments.create_and_launch",
     "input":{
       "siteId":"site_uuid",
+      "idempotencyKey":"homepage-headline-2026-07-31-001",
       "nickname":"Headline Test",
       "selectedGoals":[
         {"id":"lead_goal_uuid","name":"Lead"}
       ],
-      "controlSource":"uxon",
-      "controlLandingPage":"lp_control_uuid",
-      "controlVariant":"lpv_control_uuid",
-      "variantSource":"uxon",
-      "variantLandingPage":"lp_variant_uuid",
-      "variantVariant":"lpv_variant_uuid"
+      "control":{
+        "name":"Control",
+        "source":"uxon",
+        "landingPageId":"lp_control_uuid",
+        "landingPageVariantId":"lpv_control_uuid",
+        "trafficWeight":50
+      },
+      "variants":[
+        {
+          "name":"Variant B",
+          "experienceType":"redirect",
+          "sourceType":"uxon",
+          "landingPageId":"lp_variant_uuid",
+          "landingPageVariantId":"lpv_variant_uuid",
+          "trafficWeight":50
+        }
+      ]
     }
   }'
 ```
 
-### cURL: experiments.set_status
+### cURL: experiments.set_status (lifecycle only)
 
 ```bash
 curl -X POST 'https://uxon.ai/api/external/commands' \
@@ -3189,76 +4416,111 @@ Use these as copy-paste JSON payloads for `POST https://uxon.ai/api/external/com
 }
 ```
 
-#### `experiments.create` (UXON vs UXON)
+#### `experiments.create_and_launch` (UXON vs UXON)
 
 ```json
 {
-  "command": "experiments.create",
+  "command": "experiments.create_and_launch",
   "input": {
     "siteId": "site_uuid",
+    "idempotencyKey": "headline-test-2026-07-31-001",
     "nickname": "Headline Test",
     "selectedGoals": [
       { "id": "lead_goal_uuid", "name": "Lead" }
     ],
-    "controlSource": "uxon",
-    "controlLandingPage": "control_landing_page_uuid",
-    "controlVariant": "control_variant_uuid",
-    "variantSource": "uxon",
-    "variantLandingPage": "variant_landing_page_uuid",
-    "variantVariant": "variant_variant_uuid",
+    "control": {
+      "name": "Control",
+      "source": "uxon",
+      "landingPageId": "control_landing_page_uuid",
+      "landingPageVariantId": "control_variant_uuid",
+      "trafficWeight": 50
+    },
+    "variants": [
+      {
+        "name": "Variant B",
+        "experienceType": "redirect",
+        "sourceType": "uxon",
+        "landingPageId": "variant_landing_page_uuid",
+        "landingPageVariantId": "variant_variant_uuid",
+        "trafficWeight": 50
+      }
+    ],
     "testTrigger": "entry",
     "visitorType": "all-visitors",
-    "deviceType": "all-devices",
-    "trafficAllocation": 100
+    "deviceType": "all-devices"
   }
 }
 ```
 
-#### `experiments.create` (External vs External)
+#### `experiments.create_and_launch` (External vs External)
 
 ```json
 {
-  "command": "experiments.create",
+  "command": "experiments.create_and_launch",
   "input": {
     "siteId": "site_uuid",
+    "idempotencyKey": "checkout-hero-2026-07-31-001",
     "nickname": "Checkout Hero Test",
     "selectedGoals": [
       { "id": "lead_goal_uuid", "name": "Lead" }
     ],
-    "controlSource": "external",
-    "controlPageUrl": "https://www.example.com/checkout-a",
-    "variantSource": "external",
-    "variantPageUrl": "https://www.example.com/checkout-b",
+    "control": {
+      "name": "Current checkout",
+      "source": "external",
+      "pageUrl": "https://www.example.com/checkout-a",
+      "trafficWeight": 50
+    },
+    "variants": [
+      {
+        "name": "New checkout",
+        "experienceType": "redirect",
+        "sourceType": "external",
+        "pageUrl": "https://www.example.com/checkout-b",
+        "trafficWeight": 50
+      }
+    ],
     "testTrigger": "entry",
     "visitorType": "all-visitors",
     "deviceType": "all-devices",
-    "trafficAllocation": 100
+    "preserveRedirectParams": true
   }
 }
 ```
 
-#### `experiments.create` (URL Pattern to External)
+#### `experiments.create_and_launch` (URL Pattern to External)
 
 ```json
 {
-  "command": "experiments.create",
+  "command": "experiments.create_and_launch",
   "input": {
     "siteId": "site_uuid",
+    "idempotencyKey": "pricing-url-pattern-2026-07-31-001",
     "nickname": "Pricing URL Pattern Test",
     "selectedGoals": [
       { "id": "lead_goal_uuid", "name": "Lead" },
       { "id": "call_goal_uuid", "name": "Phone call" }
     ],
-    "controlSource": "url_patterns",
-    "variantSource": "external",
-    "variantPageUrl": "https://www.example.com/pricing-variant",
-    "urlPatterns": {
-      "side": "control",
-      "conditions": [
-        { "type": "include", "operator": "contains", "value": "/pricing" },
-        { "type": "exclude", "operator": "contains", "value": "/thank-you" }
-      ]
+    "control": {
+      "name": "Pricing pages",
+      "source": "url_patterns",
+      "trafficWeight": 50,
+      "urlPatterns": {
+        "side": "control",
+        "conditions": [
+          { "type": "include", "operator": "contains", "value": "/pricing" },
+          { "type": "exclude", "operator": "contains", "value": "/thank-you" }
+        ]
+      }
     },
+    "variants": [
+      {
+        "name": "Pricing variant",
+        "experienceType": "redirect",
+        "sourceType": "external",
+        "pageUrl": "https://www.example.com/pricing-variant",
+        "trafficWeight": 50
+      }
+    ],
     "geoFilters": {
       "countries": {
         "type": "include",
@@ -3268,8 +4530,7 @@ Use these as copy-paste JSON payloads for `POST https://uxon.ai/api/external/com
     },
     "testTrigger": "entry",
     "visitorType": "all-visitors",
-    "deviceType": "all-devices",
-    "trafficAllocation": 100
+    "deviceType": "all-devices"
   }
 }
 ```
@@ -3552,40 +4813,49 @@ Use this exact process when creating real experiments.
 2. Resolve goals: run `goals.list` and choose valid goal IDs for `selectedGoals`.
 3. Resolve landing page IDs: run `landing_pages.list` and capture landing page IDs.
 4. Resolve variant IDs: run `reports.landing_page.details` for each selected landing page and capture `landingPage.variants[].id`.
-5. Build create payload:
-   - For UXON target, pass landing page ID + variant ID.
-   - For external target, pass URL field.
-   - For URL Pattern target, pass `urlPatterns` on exactly one side.
-6. Create draft: run `experiments.create`.
-7. Confirm setup: run `experiments.get` and check sources, selected goals, targeting, filters, and `preserveRedirectParams`.
-8. Launch: run `experiments.set_status` with `status = "Running"`.
-9. Verify results: run `reports.experiment.details` and `reports.experiment.chart`; use `conversionGoalId` only when reporting one selected goal.
+5. Resolve audience if needed: run `audiences.list` and capture either a custom audience UUID or a returned `system:<key>`.
+6. Build `experiments.create_and_launch` payload:
+   - Include `siteId`, `idempotencyKey`, `nickname`, `selectedGoals`, `control`, and `variants[]`.
+   - For UXON control or variant redirects, pass `landingPageId` + `landingPageVariantId`.
+   - For external control or variant redirects, pass `pageUrl`.
+   - For URL Pattern control, pass `control.source = "url_patterns"` and `control.urlPatterns`.
+   - Traffic weights across Control and all variants must total `100`.
+7. Launch in one command: run `experiments.create_and_launch`.
+8. For MCP only, send the same fields through `experiments_create_and_launch` with `confirm: true` after user approval.
+9. Verify setup: run `experiments.get` and check `experiences[]`, selected goals, targeting, filters, and `preserveRedirectParams`.
+10. Verify results: run `reports.experiment.details` and `reports.experiment.chart`; use `conversionGoalId` only when reporting one selected goal.
 
-Required field matrix for `experiments.create`:
+Required field matrix for `experiments.create_and_launch`:
 
 - Always required:
   - `siteId`
+  - `idempotencyKey`
   - `nickname`
   - `selectedGoals` for new integrations
-  - legacy fallback: one of `goalId` or `goal`
-- Control side:
-  - if `controlSource = "uxon"` -> `controlLandingPage` and `controlVariant`
-  - if `controlSource = "external"` -> `controlPageUrl`
-  - if `controlSource = "url_patterns"` -> `urlPatterns.side = "control"`
-- Variant side:
-  - if `variantSource = "uxon"` -> `variantLandingPage` and `variantVariant`
-  - if `variantSource = "external"` -> `variantPageUrl`
-  - if `variantSource = "url_patterns"` -> `urlPatterns.side = "variant"`
+  - `control`
+  - `variants[]`
+- Control:
+  - `source`: `uxon`, `external`, or `url_patterns`
+  - `trafficWeight`
+  - if `source = "uxon"` -> `landingPageId` and `landingPageVariantId`
+  - if `source = "external"` -> `pageUrl`
+  - if `source = "url_patterns"` -> `urlPatterns`
+- Variants:
+  - `experienceType = "redirect"`
+  - `sourceType`: `uxon` or `external`
+  - `trafficWeight`
+  - if `sourceType = "uxon"` -> `landingPageId` and `landingPageVariantId`
+  - if `sourceType = "external"` -> `pageUrl`
 
 Experiment setup rules:
 
 - Use `selectedGoals` for one or more conversion goals.
 - Do not combine Bounce with any other goal.
-- URL Patterns can be selected by Control or Variant, not both.
+- `experiments.create_and_launch` supports redirect variants only. Use `experiments.create` for edit-original drafts that need page-editor changes first.
 - URL Patterns require at least one Include URLs condition and support up to 5 total conditions.
 - Traffic filters are exact stored tracking key matches, not operator-based rules.
 - Geo filters use `geoFilters.countries.type`, `countryCodes`, and `includeUnknown`.
-- `preserveRedirectParams` defaults to `true` and keeps source query parameters on experiment redirects.
+- `preserveRedirectParams` defaults to `true`. When a redirect sends visitors to another URL, UXON keeps UTMs, click IDs, and other query parameters unless this is set to `false`.
 
 Status value rules:
 
@@ -3626,6 +4896,12 @@ These are real server-side messages and the correct fix path.
   - Provide `landingPageId` or `id`.
 - `experimentId is required.`
   - Provide `experimentId` or `id`.
+- `audienceId is required.`
+  - Provide `audienceId` or `id`.
+- `pageGroupId is required.`
+  - Provide `pageGroupId` or `id`.
+- `personalizationId is required.`
+  - Provide `personalizationId`, `campaignId`, or `id`.
 - `goalId is required.`
   - Provide `goalId` or `id`.
 - `contactId is required.`
@@ -3638,6 +4914,9 @@ These are real server-side messages and the correct fix path.
 - `Sub-account not found.`
 - `Landing page not found.`
 - `Experiment not found.`
+- `Audience not found.`
+- `Page group not found.`
+- `Personalization not found.`
 - `Domain not found.`
 - `Goal not found.`
 - `Contact not found.`
@@ -3653,6 +4932,8 @@ Action for all not-found errors:
   - Do not send `status` to `landing_pages.update`.
 - `Use experiments.set_status for status changes.`
   - Do not send `status` to `experiments.update`.
+- `Use personalization.set_status for status changes.`
+  - Do not send `status` to `personalization.update`.
 - `No fields provided to update.`
   - Send at least one mutable field.
 
@@ -3695,12 +4976,20 @@ Action for all not-found errors:
   - Add URL when variant source is external.
 - `variantLandingPage and variantVariant are required.`
   - Add both IDs when variant source is UXON.
+- `Selected audience was not found.`
+  - Re-run `audiences.list` and pass a valid saved audience UUID or `system:<key>`.
 - `URL Patterns can be selected on Control or Variant, not both.`
   - Use `url_patterns` on only one side.
 - `Add URL Pattern conditions.`
   - Add `urlPatterns.side` and at least one Include URLs condition.
 - `URL Pattern side does not match the selected target.`
   - If Control uses `url_patterns`, set `urlPatterns.side` to `control`; if Variant uses it, set it to `variant`.
+- `System audiences cannot be updated.`
+  - Create a custom audience instead.
+- `System audiences cannot be deleted.`
+  - Do not delete built-in audiences.
+- `Selected Page group was not found.`
+  - Re-run `page_groups.list` and pass a valid Page group UUID.
 - `URL Patterns support up to 5 conditions.`
   - Reduce total include/exclude URL conditions to 5 or fewer.
 - `Selected conversion goal is not part of this experiment.`

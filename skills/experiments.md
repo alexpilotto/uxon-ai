@@ -1,174 +1,121 @@
 # A/B Testing And Experiments API
 
-Run A/B tests across UXON-hosted pages, external URLs, or URL-pattern targets. The experiments API handles draft creation, source selection, selected goals, traffic allocation, visitor/device targeting, traffic filters, geo filters, lifecycle status, and reporting.
+Run A/B/n tests across UXON-hosted pages, external URLs, or URL-pattern targets. Modern agents should use `experiments.create_and_launch` for complete redirect-based launches and reserve `experiments.create` plus `experiments.set_status` for drafts, legacy A/B-only integrations, or edit-original flows that need page-editor work before launch.
 
 ## Core Commands
 
 - `experiments.list`: list experiments for one sub-account with live all-time pixel totals.
-- `experiments.get`: get one experiment's setup, status, selected goals, targeting, and live all-time pixel totals.
+- `experiments.get`: get setup, status, selected goals, saved audience snapshot, targeting, stored `experiences[]`, and live totals.
 - `experiments.create`: create a draft experiment.
+- `experiments.create_and_launch`: create and launch a modern A/B/n redirect experiment in one command.
 - `experiments.update`: update mutable experiment settings.
 - `experiments.set_status`: move an experiment to `Draft`, `Running`, `Paused`, or `Ended`.
-- `reports.experiment.details`: read experiment decision context.
-- `reports.experiment.chart`: read chart-ready experiment time series.
-- `reports.experiment.channels`: read channel-segmented experiment performance.
+- `reports.experiment.details`: read KPI and experience-level decision context.
+- `reports.experiment.chart`: read chart-ready time series keyed by experiment experience.
+- `reports.experiment.channels`: read channel performance with `metrics[]` and `comparisons[]` per experience.
 
-## Experiment Sources
+## Recommended Launch Flow
 
-UXON supports three experiment source patterns:
+1. Resolve `siteId` with `subaccounts.list` if needed.
+2. Resolve goals with `goals.list` or `goals.create`.
+3. Resolve UXON landing page and variant IDs with `landing_pages.list` plus `landing_pages.get` or `reports.landing_page.details`.
+4. Resolve audiences with `audiences.list` if targeting a saved audience.
+5. Call `experiments.create_and_launch` with a stable `idempotencyKey`.
+6. Read back with `experiments.get` if needed.
+7. Monitor with `reports.experiment.details`, `reports.experiment.chart`, and `reports.experiment.channels`.
 
-- `uxon`: use UXON landing page and variant IDs.
-- `external`: use external page URLs.
-- `url_patterns`: use URL matching rules for one side of the experiment.
+For MCP, use tool `experiments_create_and_launch` with the same fields, plus `confirm: true` after user approval and a stable `idempotencyKey`.
 
-## Targeting Fields
-
-- `testTrigger`: `entry` or `visits`.
-- `visitorType`: `all-visitors`, `new-visitors`, or `returning-visitors`.
-- `deviceType`: `all-devices`, `desktop-only`, or `mobile-only`.
-- `trafficAllocation`: number from `0` to `100`.
-- `preserveRedirectParams`: default `true`.
-- `urlPatterns.conditions[].operator`: `is`, `contains`, `starts_with`, or `ends_with`.
-- `urlPatterns` supports up to 5 total conditions and can be used on Control or Variant, not both.
-- `geoFilters.countries.type`: `include` or `exclude`.
-
-## Traffic Filters
-
-`trafficFilters` are exact string key/value tracking filters:
+## Create And Launch A UXON Page Experiment
 
 ```json
 {
-  "utm_source": "google",
-  "utm_medium": "cpc",
-  "utm_campaign": "winter-sale"
-}
-```
-
-Do not use regex, operators, arrays, includes/contains matching, or country filters. Use `geoFilters` for country targeting.
-
-## Create A UXON Page Experiment
-
-```json
-{
-  "command": "experiments.create",
+  "command": "experiments.create_and_launch",
   "input": {
     "siteId": "site_uuid",
-    "nickname": "Headline Test",
+    "idempotencyKey": "homepage-headline-2026-07-31-001",
+    "nickname": "Homepage headline A/B/n",
     "selectedGoals": [
       { "id": "lead_goal_uuid", "name": "Lead" }
     ],
-    "controlSource": "uxon",
-    "controlLandingPage": "lp_control_uuid",
-    "controlVariant": "lpv_control_uuid",
-    "variantSource": "uxon",
-    "variantLandingPage": "lp_variant_uuid",
-    "variantVariant": "lpv_variant_uuid",
-    "testTrigger": "entry",
-    "visitorType": "all-visitors",
-    "deviceType": "all-devices",
-    "trafficAllocation": 100
-  }
-}
-```
-
-## Create A Cross-Domain Experiment
-
-```json
-{
-  "command": "experiments.create",
-  "input": {
-    "siteId": "site_uuid",
-    "nickname": "Checkout Hero Test",
-    "selectedGoals": [
-      { "id": "lead_goal_uuid", "name": "Lead" }
-    ],
-    "controlSource": "external",
-    "controlPageUrl": "https://www.example.com/checkout-a",
-    "variantSource": "external",
-    "variantPageUrl": "https://www.example.com/checkout-b",
-    "preserveRedirectParams": true
-  }
-}
-```
-
-## Create A URL Pattern Experiment
-
-```json
-{
-  "command": "experiments.create",
-  "input": {
-    "siteId": "site_uuid",
-    "nickname": "Pricing Redirect Test",
-    "selectedGoals": [
-      { "id": "lead_goal_uuid", "name": "Lead" }
-    ],
-    "controlSource": "url_patterns",
-    "variantSource": "external",
-    "variantPageUrl": "https://www.example.com/pricing-variant",
-    "urlPatterns": {
-      "side": "control",
-      "conditions": [
-        { "type": "include", "operator": "contains", "value": "/pricing" }
-      ]
-    }
-  }
-}
-```
-
-## Update Targeting
-
-```json
-{
-  "command": "experiments.update",
-  "input": {
-    "siteId": "site_uuid",
-    "experimentId": "exp_uuid",
-    "trafficAllocation": 75,
-    "testTrigger": "visits",
-    "visitorType": "new-visitors",
-    "deviceType": "desktop-only",
-    "trafficFilters": {
-      "utm_source": "google",
-      "utm_campaign": "brand"
+    "control": {
+      "name": "Control",
+      "source": "uxon",
+      "landingPageId": "lp_uuid",
+      "landingPageVariantId": "lpv_control_uuid",
+      "trafficWeight": 50
     },
-    "geoFilters": {
-      "countries": {
-        "type": "exclude",
-        "countryCodes": ["GB"],
-        "includeUnknown": true
+    "variants": [
+      {
+        "name": "Variant B",
+        "experienceType": "redirect",
+        "sourceType": "uxon",
+        "landingPageId": "lp_uuid",
+        "landingPageVariantId": "lpv_variant_uuid",
+        "trafficWeight": 50
       }
-    }
+    ]
   }
 }
 ```
 
-## Launch An Experiment
-
-`experiments.create` creates a draft. Use `experiments.set_status` to launch after confirmation.
+## Create And Launch An External URL Experiment
 
 ```json
 {
-  "command": "experiments.set_status",
+  "command": "experiments.create_and_launch",
   "input": {
     "siteId": "site_uuid",
-    "experimentId": "exp_uuid",
-    "status": "Running"
+    "idempotencyKey": "checkout-hero-2026-07-31-001",
+    "nickname": "Checkout hero test",
+    "selectedGoals": [
+      { "id": "purchase_goal_uuid", "name": "Purchase" }
+    ],
+    "control": {
+      "name": "Current checkout",
+      "source": "external",
+      "pageUrl": "https://www.example.com/checkout-a",
+      "trafficWeight": 50
+    },
+    "variants": [
+      {
+        "name": "New checkout",
+        "experienceType": "redirect",
+        "sourceType": "external",
+        "pageUrl": "https://www.example.com/checkout-b",
+        "trafficWeight": 50
+      }
+    ],
+    "preserveRedirectParams": true
   }
 }
 ```
 
 ## Guardrails
 
-- Use `selectedGoals` for new integrations.
-- Resolve landing page variant IDs with `landing_pages.get` or `reports.landing_page.details`.
-- Treat `experiments.list` and `experiments.get` totals as live all-time pixel totals. Use `reports.experiment.*` commands for date-range reporting.
-- Do not combine the Bounce goal with other goals.
-- URL patterns can be used on control or variant, not both.
-- Confirm before setting an experiment to `Running`.
+- `control` plus all `variants[]` traffic weights must total `100`.
+- `variants[]` supports up to four redirect variants.
+- `experiments.create_and_launch` is redirect-only. Do not use it for `edit_original_page`; create a draft and use the page-editor flow first.
+- Never guess UXON landing page variant IDs.
+- Use `audiences.list` before assigning `audienceId`; UXON snapshots audience rules when the campaign is saved.
+- `system:<key>` audience IDs are valid when returned by `audiences.list`.
+- Bounce cannot be combined with another goal.
+- `preserveRedirectParams` defaults to `true`.
+
+## Reports
+
+Modern experiment reports are experience-level:
+
+- `reports.experiment.details` returns `data.experienceReport.experiences[]`.
+- `reports.experiment.chart` returns `data.series[]`; each metric row has `bucket` plus one key per series entry.
+- `reports.experiment.channels` returns row-level `metrics[]` and `comparisons[]`.
+
+Legacy fields such as `controlSessions` and `variantSessions` may still be present for simple A/B summaries, but agents should use `series`, `metrics`, and `comparisons` for A/B/n.
 
 ## Related Files
 
+- [Audiences](audiences.md)
 - [Goals](goals.md)
 - [Reports](reports.md)
-- [Launch experiment example](../examples/curl/launch-experiment.sh)
+- [Launch experiment runbook](../runbooks/launch-ab-test.md)
 - [Cross-domain experiment runbook](../runbooks/cross-domain-experiment.md)

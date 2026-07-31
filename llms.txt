@@ -1,11 +1,12 @@
 # UXON AI
 
-> Landing pages, A/B experiments, and conversion tracking your AI agent can build and run.
+> Landing pages, A/B/n experiments, personalization, and conversion tracking your AI agent can build and run.
 
 UXON AI is a CRO platform with an agent-first API, MCP server, and Claude skills
 playbook. Agents use UXON to create landing pages, import externally coded pages,
-launch cross-domain A/B experiments, track first-party conversions, and pull CRO
-reports, all without logging into the dashboard.
+launch cross-domain A/B/n experiments, create audiences and personalization
+campaigns, track first-party conversions, and pull CRO reports, all without
+logging into the dashboard.
 
 ## Key URLs
 
@@ -20,7 +21,10 @@ reports, all without logging into the dashboard.
 - Agent command playbook: ./SKILLS.md
 - Quickstart: ./QUICKSTART.md
 - Landing pages: ./skills/landing-pages.md
+- Audiences: ./skills/audiences.md
+- Page groups: ./skills/page-groups.md
 - Experiments: ./skills/experiments.md
+- Personalization: ./skills/personalization.md
 - Conversion tracking: ./skills/conversion-tracking.md
 - Reports: ./skills/reports.md
 - Runbooks: ./runbooks/README.md
@@ -41,7 +45,8 @@ Content-Type: application/json
 - Create blank landing pages or submit AI briefs and poll generation jobs.
 - Import coded page bundles from Claude Code, Codex, Cursor, or v0.
 - Publish, duplicate, and review landing pages through API commands.
-- Launch A/B experiments across UXON pages, external URLs, or URL patterns.
+- Launch A/B/n experiments across UXON pages, external URLs, or URL patterns.
+- Create audiences, Page groups, and redirect-based personalization campaigns.
 - Track conversions with first-party attribution across variants, channels,
   contacts, and revenue events.
 - Configure GTM or direct GA4/Meta tracking with guardrails.

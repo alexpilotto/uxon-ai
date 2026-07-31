@@ -1,14 +1,26 @@
 # Weekly Optimization Cycle
 
-Run a weekly optimization cycle by combining landing page reports, experiment reports, channel breakdowns, and trend data.
+Run a weekly optimization cycle by combining account health, landing page reports, experiment experience reports, channel breakdowns, and personalization setup reads.
 
 ## Goal
 
-Identify what to scale, fix, pause, or test next based on UXON performance data.
+Identify what to scale, fix, pause, personalize, or test next based on UXON performance data.
 
 ## Command Sequence
 
-### 1. Pull Landing Page Channel Reports
+### 1. Pull Account Health
+
+```json
+{
+  "command": "reports.account_health",
+  "input": {
+    "dateRange": "last-30-days",
+    "maxSites": 20
+  }
+}
+```
+
+### 2. Pull Landing Page Channel Reports
 
 ```json
 {
@@ -21,19 +33,6 @@ Identify what to scale, fix, pause, or test next based on UXON performance data.
 }
 ```
 
-### 2. Pull Landing Page Trends
-
-```json
-{
-  "command": "reports.landing_page.trends",
-  "input": {
-    "siteId": "site_uuid",
-    "landingPageId": "lp_uuid",
-    "granularity": "day"
-  }
-}
-```
-
 ### 3. Pull Experiment Details
 
 ```json
@@ -42,10 +41,13 @@ Identify what to scale, fix, pause, or test next based on UXON performance data.
   "input": {
     "siteId": "site_uuid",
     "experimentId": "exp_uuid",
-    "conversionGoalId": "all"
+    "conversionGoalId": "all",
+    "dateRange": "last-30-days"
   }
 }
 ```
+
+Use `data.experienceReport.experiences[]` for baseline-vs-experience analysis.
 
 ### 4. Pull Experiment Channel Reports
 
@@ -61,15 +63,39 @@ Identify what to scale, fix, pause, or test next based on UXON performance data.
 }
 ```
 
+Use `data.series[]`, `data.rows[].metrics[]`, and `data.rows[].comparisons[]` for A/B/n channel analysis.
+
+### 5. Inspect Personalization Campaigns
+
+```json
+{
+  "command": "personalization.list",
+  "input": {
+    "siteId": "site_uuid"
+  }
+}
+```
+
+```json
+{
+  "command": "personalization.get",
+  "input": {
+    "siteId": "site_uuid",
+    "personalizationId": "personalization_uuid"
+  }
+}
+```
+
 ## Analysis Pattern
 
 Summarize:
 
-- Best-performing page or variant.
+- Best-performing page, variant, or experience.
 - Weakest channel or segment.
 - Any experiment with enough signal to review.
+- Any personalization campaign with incomplete audience/page-scope setup.
 - Any page with declining trend.
-- Next recommended test or page change.
+- Next recommended test or personalization change.
 
 ## Done Criteria
 

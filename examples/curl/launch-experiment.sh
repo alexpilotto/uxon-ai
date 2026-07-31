@@ -8,27 +8,37 @@ set -euo pipefail
 : "${UXON_CONTROL_VARIANT_ID:?Set UXON_CONTROL_VARIANT_ID to the control variant ID}"
 : "${UXON_VARIANT_LP_ID:?Set UXON_VARIANT_LP_ID to the variant landing page ID}"
 : "${UXON_VARIANT_VARIANT_ID:?Set UXON_VARIANT_VARIANT_ID to the variant variant ID}"
+: "${UXON_IDEMPOTENCY_KEY:?Set UXON_IDEMPOTENCY_KEY to a stable unique request key}"
 
 curl -X POST 'https://uxon.ai/api/external/commands' \
   -H "Authorization: Bearer ${UXON_API_KEY}" \
   -H 'Content-Type: application/json' \
   -d "{
-    \"command\": \"experiments.create\",
+    \"command\": \"experiments.create_and_launch\",
     \"input\": {
       \"siteId\": \"${UXON_SITE_ID}\",
+      \"idempotencyKey\": \"${UXON_IDEMPOTENCY_KEY}\",
       \"nickname\": \"Headline Test\",
       \"selectedGoals\": [
         { \"id\": \"${UXON_GOAL_ID}\", \"name\": \"Lead\" }
       ],
-      \"controlSource\": \"uxon\",
-      \"controlLandingPage\": \"${UXON_CONTROL_LP_ID}\",
-      \"controlVariant\": \"${UXON_CONTROL_VARIANT_ID}\",
-      \"variantSource\": \"uxon\",
-      \"variantLandingPage\": \"${UXON_VARIANT_LP_ID}\",
-      \"variantVariant\": \"${UXON_VARIANT_VARIANT_ID}\",
-      \"testTrigger\": \"entry\",
-      \"visitorType\": \"all-visitors\",
-      \"deviceType\": \"all-devices\",
-      \"trafficAllocation\": 100
+      \"control\": {
+        \"name\": \"Control\",
+        \"source\": \"uxon\",
+        \"landingPageId\": \"${UXON_CONTROL_LP_ID}\",
+        \"landingPageVariantId\": \"${UXON_CONTROL_VARIANT_ID}\",
+        \"trafficWeight\": 50
+      },
+      \"variants\": [
+        {
+          \"name\": \"Variant B\",
+          \"experienceType\": \"redirect\",
+          \"sourceType\": \"uxon\",
+          \"landingPageId\": \"${UXON_VARIANT_LP_ID}\",
+          \"landingPageVariantId\": \"${UXON_VARIANT_VARIANT_ID}\",
+          \"trafficWeight\": 50
+        }
+      ],
+      \"preserveRedirectParams\": true
     }
   }"

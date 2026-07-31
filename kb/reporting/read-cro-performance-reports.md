@@ -1,22 +1,23 @@
 # Read CRO Performance Reports From An Agent
 
-UXON reporting commands let an agent summarize landing page performance, experiment results, channel attribution, trends, contacts, and revenue where configured. A good reporting workflow starts with summary commands, drills into page or experiment details, then checks channel-level performance before recommending the next action.
+UXON reporting commands let an agent summarize account health, landing page performance, experiment results, personalization setup, channel attribution, trends, contacts, and revenue where configured. A good reporting workflow starts with `reports.account_health`, drills into page or experiment details, then checks channel-level performance before recommending the next action.
 
 ## Recommended Report Flow
 
-1. Run `subaccounts.list` to find available client accounts.
-2. Run `landing_pages.list` and `experiments.list` for each relevant site.
-3. Run summary reports to understand account-level activity.
-4. Run detail reports for the page or experiment under review.
-5. Run channel reports to find source-specific changes.
+1. Run `reports.account_health` to get the first-pass account summary.
+2. Use returned `nextCommands` for accounts that need detail.
+3. Run detail reports for the page or experiment under review.
+4. Run channel reports to find source-specific changes.
+5. Use `personalization.get` for running personalization setup detail until dedicated personalization report commands exist.
 
 ## Useful Commands
 
 ```json
 {
-  "command": "reports.landing_pages.summary",
+  "command": "reports.account_health",
   "input": {
-    "siteId": "site_uuid"
+    "dateRange": "last-30-days",
+    "maxSites": 20
   }
 }
 ```
@@ -31,6 +32,8 @@ UXON reporting commands let an agent summarize landing page performance, experim
   }
 }
 ```
+
+Experiment report commands are experience-level. Use `data.experienceReport.experiences[]` from details and `data.series[]` from chart/channels for A/B/n reporting.
 
 ```json
 {

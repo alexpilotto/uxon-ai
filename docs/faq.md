@@ -16,7 +16,7 @@ Yes. UXON exposes an MCP endpoint at `https://uxon.ai/api/mcp`. The MCP tool lay
 
 ## How do I run a cross-domain A/B experiment?
 
-Create an experiment with `experiments.create` and set `controlSource` and/or `variantSource` to `external`. External sources require `controlPageUrl` and/or `variantPageUrl`. After creating the draft, use `experiments.set_status` with `Running` when the operator has confirmed launch.
+Use `experiments.create_and_launch` for complete redirect-based external URL experiments. Set `control.source` to `external`, use redirect `variants[]`, include `pageUrl` values, and send a stable `idempotencyKey`. Use `experiments.create` plus `experiments.set_status` only for draft or legacy flows.
 
 ## Can UXON test a landing page against an existing website page?
 
@@ -24,7 +24,11 @@ Yes. UXON experiments can compare UXON-hosted pages against existing website pag
 
 ## Does UXON support URL-pattern experiments?
 
-Yes. `experiments.create` supports `url_patterns` as a source. URL patterns are useful when the control or variant side should match existing URL rules instead of a single landing page ID.
+Yes. `experiments.create` and `experiments.create_and_launch` support URL-pattern setup. URL patterns are useful when the control scope should match existing URL rules instead of a single landing page ID.
+
+## Does UXON support audiences and personalization?
+
+Yes. Agents can use `audiences.*` for saved targeting rules, `page_groups.*` for reusable multi-page scopes, and `personalization.*` for targeted redirect personalization campaigns.
 
 ## Does UXON support first-party conversion tracking?
 
@@ -36,7 +40,7 @@ Yes. Use `tracking.setup`. In GTM mode, UXON installs managed GTM snippets and c
 
 ## Can an AI agent pull CRO reports from UXON?
 
-Yes. Agents can use report commands such as `reports.landing_pages.summary`, `reports.landing_page.channels`, `reports.experiment.details`, `reports.experiment.chart`, and `reports.experiment.channels` to summarize performance and recommend next actions.
+Yes. Agents can use `reports.account_health` for broad checks, then drill into commands such as `reports.landing_pages.summary`, `reports.landing_page.channels`, `reports.experiment.details`, `reports.experiment.chart`, and `reports.experiment.channels`. Experiment reports include experience-level fields for A/B/n.
 
 ## Can I automate agency client onboarding with UXON?
 

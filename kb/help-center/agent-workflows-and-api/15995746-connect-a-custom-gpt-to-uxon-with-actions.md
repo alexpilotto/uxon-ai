@@ -7,6 +7,7 @@ Public UXON Help Center article exported as Markdown for developer and AI-agent 
 - Use a UXON API key and copy-paste OpenAPI schema to let a Custom GPT read UXON data.
 - Use this guide when you want a private Custom GPT to read UXON data through GPT Actions.
 - For most day-to-day chat use, the ChatGPT MCP connection is better because it uses OAuth and each teammate signs in as themselves.
+- The schema below is a read/reporting starter. For the current full command surface, use the live SKILLS page.
 
 ## Source
 
@@ -36,6 +37,8 @@ For most day-to-day chat use, the ChatGPT MCP connection is better because it us
 
 The schema below exposes read and reporting commands only. The API key is still a credential, so do not paste it into prompts, documents, or shared chats.
 
+Current read/reporting commands also include `reports.account_health`, `audiences.list`, `audiences.get`, `page_groups.list`, `page_groups.get`, `personalization.list`, and `personalization.get`. Add those to your action schema if this GPT needs account-health, targeting, or personalization visibility.
+
 If you need create, update, publish, or delete actions from ChatGPT, use the OAuth-based ChatGPT MCP connection instead, or ask UXON support for an expanded setup.
 
 ## Create the GPT
@@ -49,6 +52,7 @@ If you need create, update, publish, or delete actions from ChatGPT, use the OAu
 ```text
 Use UXON only when the user asks about UXON accounts, landing pages, experiments, domains, goals, or reports.
 Start with subaccounts.list to find the right siteId unless the user already provided one.
+For broad account checks, use reports.account_health first when available.
 Use only commands exposed in the action schema.
 Never guess IDs. If an ID is missing, list the relevant resources and ask the user to choose.
 For reports, default to dateRange: last-30-days unless the user asks for a different window.
@@ -618,9 +622,19 @@ If the first prompt returns your UXON sub-accounts, authentication is working. I
 | **landing_pages.get** | Inspect one landing page. |
 | **reports.landing_pages.summary** | Read landing page performance totals. |
 | **reports.landing_page.details** | Read detailed performance for one landing page. |
+| **reports.account_health** | Read account health across landing pages, experiments, personalization, domains, and attention items. |
+| **audiences.list** | List saved system and custom audiences. |
+| **audiences.get** | Inspect one saved audience. |
+| **page_groups.list** | List reusable Page groups. |
+| **page_groups.get** | Inspect one Page group. |
 | **experiments.list** | List experiments. |
 | **experiments.get** | Inspect one experiment. |
 | **reports.experiments.summary** | Read experiment summary reporting. |
+| **reports.experiment.details** | Read experiment KPI and experience-level decision context. |
+| **reports.experiment.chart** | Read chart-ready experiment time series. |
+| **reports.experiment.channels** | Read experience-level channel reporting. |
+| **personalization.list** | List personalization campaigns. |
+| **personalization.get** | Inspect one personalization campaign setup. |
 | **domains.list** | List connected domains. |
 | **goals.list** | List conversion goals. |
 
