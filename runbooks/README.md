@@ -1,6 +1,6 @@
 # UXON Runbooks
 
-UXON runbooks are step-by-step workflows for AI agents and operators who manage landing pages, A/B/n tests, personalization, tracking, and reporting across client accounts.
+UXON runbooks are step-by-step workflows for AI agents and operators who manage landing pages, experiments, personalization, forms, tracking, and reporting across client accounts.
 
 Each runbook assumes the agent has access to UXON through the API command endpoint or Claude MCP connector.
 
@@ -8,6 +8,7 @@ Each runbook assumes the agent has access to UXON through the API command endpoi
 
 - [Onboard a new client](onboard-new-client.md)
 - [Launch an A/B/n test](launch-ab-test.md)
+- [Launch a personalization campaign](launch-personalization-campaign.md)
 - [Run a cross-domain experiment](cross-domain-experiment.md)
 - [Morning account check](morning-account-check.md)
 - [Weekly optimization cycle](weekly-optimization.md)

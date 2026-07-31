@@ -2,7 +2,7 @@
 
 This knowledge base mirrors UXON Help Center guidance in public Markdown so developers and AI agents can retrieve practical setup context alongside the API command references.
 
-The curated articles below target high-value technical discovery: agent connection, code page imports, external-page experiments, domain setup, tracking setup, and reporting workflows. The full published Help Center export is also available for breadth and source coverage.
+The curated articles below target high-value technical discovery: agent connection, landing page imports, experiments, domain setup, tracking setup, attribution, forms, and reporting workflows. The full published Help Center export is also available for breadth and source coverage.
 
 ## Full Help Center Export
 

@@ -1,6 +1,8 @@
 # A/B Testing And Experiments API
 
-Run A/B/n tests across UXON-hosted pages, external URLs, or URL-pattern targets. Modern agents should use `experiments.create_and_launch` for complete redirect-based launches and reserve `experiments.create` plus `experiments.set_status` for drafts, legacy A/B-only integrations, or edit-original flows that need page-editor work before launch.
+Use experiments when the team wants to compare versions and measure which one performs better. UXON experiments can test UXON landing page variants, existing website pages, external URLs, and multi-page targets.
+
+Modern agents should use `experiments.create_and_launch` for complete redirect-based launches and reserve `experiments.create` plus `experiments.set_status` for drafts, legacy A/B-only integrations, or edit-original flows that need Page editor work before launch.
 
 ## Core Commands
 
@@ -96,6 +98,7 @@ For MCP, use tool `experiments_create_and_launch` with the same fields, plus `co
 - `control` plus all `variants[]` traffic weights must total `100`.
 - `variants[]` supports up to four redirect variants.
 - `experiments.create_and_launch` is redirect-only. Do not use it for `edit_original_page`; create a draft and use the page-editor flow first.
+- Use Multi-page language for users. Some API fields may still use `url_patterns`.
 - Never guess UXON landing page variant IDs.
 - Use `audiences.list` before assigning `audienceId`; UXON snapshots audience rules when the campaign is saved.
 - `system:<key>` audience IDs are valid when returned by `audiences.list`.

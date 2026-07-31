@@ -3,18 +3,20 @@
 > Maintainer note: when updating MCP/API/SKILLS capabilities, keep this public snapshot aligned with the live skills endpoint.
 > MCP parity note: API commands use dotted names in request payloads; Claude MCP tools use underscore names because Claude requires `^[a-zA-Z0-9_-]{1,64}$`.
 
-This document is the operational contract for external agents that execute account setup and reporting actions in UXON.
+This document is the operational contract for external agents that execute UXON setup, optimization, personalization, tracking, and reporting actions.
 
 Use this playbook when agents are running in Slack, custom apps, internal tools, or orchestration platforms.
+
+UXON helps agencies and performance teams build, test, personalize, and report post-click experiences from one platform. Agents use this command layer to create landing pages, run experiments, manage personalization campaigns, build lead-capture workflows, track revenue attribution, and connect calls back to campaigns.
 
 ## 1) Primary Outcomes
 
 Use API Keys commands to:
 
-- discover account and campaign state quickly,
+- discover account, campaign, page, form, and tracking state quickly,
 - keep account setup synchronized across tools,
 - run controlled setup changes,
-- pull recurring performance reports,
+- pull recurring performance, attribution, lead, call, and revenue reports,
 - execute repeatable agency workflows with auditability.
 
 ## 2) Scope And Limits
@@ -24,7 +26,7 @@ Allowed in this API:
 - read reporting and setup data,
 - create and update approved resources,
 - set status for landing pages and experiments,
-- manage saved audiences, saved Page groups, and personalization drafts,
+- manage saved visitor targeting, saved Multi-page targeting, and personalization drafts,
 - delete only resources with explicit approved delete commands.
 
 Blocked in this API:
@@ -279,7 +281,7 @@ Agent contract:
 - `audiences.delete`: Delete a custom audience.
 
 ### Page groups
-- `page_groups.list`: List saved Page groups.
+- `page_groups.list`: List saved Page groups for reusable Multi-page targeting.
 - `page_groups.get`: Inspect one Page group.
 - `page_groups.create`: Create a saved Page group.
 - `page_groups.update`: Update a saved Page group.
@@ -306,7 +308,7 @@ Agent contract:
 - `personalization.set_status`: Set personalization status.
 
 ### Account health and reports
-- `reports.account_health`: Return account health across landing pages, experiments, personalization, domains, and attention items.
+- `reports.account_health`: Return account health across landing pages, experiments, personalization, domains, tracking, and attention items.
 
 ### Domains
 - `domains.list`: List domains for a sub-account.

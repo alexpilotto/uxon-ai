@@ -1,6 +1,6 @@
 # CRO Reports API
 
-Pull CRO performance data from agents and automations. UXON reports cover account health, landing page summaries, landing page variants, experiment experience reporting, channel attribution, contacts, and revenue where configured.
+Pull CRO performance data from agents and automations. UXON reports cover account health, landing page performance, experiment results, personalization impact, channel attribution, contacts, calls, and revenue where configured.
 
 ## Account Health
 
@@ -41,6 +41,16 @@ Experiment report output is experience-level:
 
 Legacy fields such as `controlSessions` and `variantSessions` may appear for simple A/B compatibility. Do not rely on only those fields for A/B/n.
 
+## Personalization Reports
+
+Personalization reporting should be interpreted around whether impact measurement is enabled.
+
+- If impact measurement is enabled, compare personalized traffic against the original comparison group.
+- If impact measurement is not enabled, report performance normally and use `N/A` for lift, confidence, or decision fields.
+- If a campaign has too little data, say it is still collecting data instead of inventing a winner.
+
+Use personalization reporting alongside landing page, channel, contact, call, and revenue reports to understand whether the personalized journey is improving business outcomes.
+
 ## Contact Reports
 
 - `reports.contacts.list`: list contacts with filters and pagination.
@@ -74,9 +84,9 @@ For custom windows, send `dateRange: "custom"` with `from` and `to` as ISO-8601 
 ## Agent Reporting Pattern
 
 1. Use `reports.account_health` first for broad account checks.
-2. Pull details for the page, experiment, or personalization campaign that needs review.
+2. Pull details for the page, experiment, personalization campaign, form, or channel that needs review.
 3. Pull channel reports to find source-specific differences.
-4. Summarize what changed, what is trustworthy, and what should be checked next.
+4. Summarize what changed, what is trustworthy, and what should be tested, personalized, or fixed next.
 
 ## Related Files
 

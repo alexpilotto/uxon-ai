@@ -1,6 +1,6 @@
-# Launch An A/B/n Test With UXON Pages
+# Launch An A/B/n Experiment With UXON Pages
 
-Launch an experiment between UXON landing page variants by resolving goals, pages, variants, then calling `experiments.create_and_launch`.
+Launch an experiment when the team wants to compare versions and measure which page or experience performs better. This runbook covers redirect-based UXON page experiments created through API/MCP.
 
 ## Inputs To Collect
 
@@ -10,7 +10,7 @@ Launch an experiment between UXON landing page variants by resolving goals, page
 - One to four redirect variants
 - Experiment nickname
 - Traffic weights that total `100`
-- Optional audience, traffic filters, device filters, or geo filters
+- Optional saved visitor targeting
 - Stable `idempotencyKey`
 
 ## Command Sequence
@@ -135,3 +135,4 @@ Use `data.experienceReport` for decision context. Use `reports.experiment.chart`
 - `experiments.create_and_launch` supports redirect variants only.
 - Use `experiments.create` for edit-original drafts that require page-editor changes before launch.
 - Never guess landing page variant IDs.
+- Keep the user-facing explanation simple: this experiment sends traffic to different versions and reports which one performs better.

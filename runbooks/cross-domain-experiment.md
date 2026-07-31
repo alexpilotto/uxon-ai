@@ -1,6 +1,6 @@
 # Run A Cross-Domain A/B/n Experiment
 
-Run a cross-domain experiment by comparing UXON pages, existing website pages, product pages, checkout pages, or other external URLs inside one UXON experiment.
+Run a cross-domain experiment when the team wants to compare UXON pages, existing website pages, product pages, checkout pages, or other external URLs inside one UXON experiment.
 
 ## Inputs To Collect
 
@@ -10,7 +10,7 @@ Run a cross-domain experiment by comparing UXON pages, existing website pages, p
 - One to four redirect variants
 - Experiment nickname
 - Whether query parameters should be preserved
-- Optional audience, visitor, device, traffic, or geo filters
+- Optional saved visitor targeting
 - Stable `idempotencyKey`
 
 ## Command Sequence
@@ -101,6 +101,6 @@ Use `data.series[]`, `data.rows[].metrics[]`, and `data.rows[].comparisons[]` fo
 ## Notes
 
 - Cross-domain tests require the UXON pixel on external pages.
-- Use `trafficFilters` only for exact string tracking matches, such as `utm_source = google`.
-- Use `geoFilters` for country targeting.
+- Use saved audiences for visitor targeting when possible.
+- Use Page groups or Multi-page targeting when the control applies across more than one URL.
 - Keep `preserveRedirectParams` enabled when campaign attribution matters.

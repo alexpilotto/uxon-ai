@@ -1,10 +1,10 @@
 # Weekly Optimization Cycle
 
-Run a weekly optimization cycle by combining account health, landing page reports, experiment experience reports, channel breakdowns, and personalization setup reads.
+Run a weekly optimization cycle by combining account health, landing page reports, experiment results, personalization impact, form performance, channel breakdowns, calls, and revenue attribution.
 
 ## Goal
 
-Identify what to scale, fix, pause, personalize, or test next based on UXON performance data.
+Identify what to scale, fix, pause, personalize, test, or follow up based on UXON performance data.
 
 ## Command Sequence
 
@@ -93,9 +93,10 @@ Summarize:
 - Best-performing page, variant, or experience.
 - Weakest channel or segment.
 - Any experiment with enough signal to review.
-- Any personalization campaign with incomplete audience/page-scope setup.
+- Any personalization campaign with impact data, missing setup, or no comparison data yet.
+- Any form, lead-quality, call, or revenue signal that changes the recommendation.
 - Any page with declining trend.
-- Next recommended test or personalization change.
+- Next recommended test, personalization change, form improvement, or tracking fix.
 
 ## Done Criteria
 

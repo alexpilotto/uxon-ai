@@ -1,10 +1,10 @@
-# UXON AI Claude Skills, MCP Server, And CRO API
+# UXON AI Post-Click Performance API And Agent Playbook
 
-UXON AI is a Claude skills-style agent playbook, MCP server, and CRO API for creating landing pages, running A/B/n experiments, personalization campaigns, split-testing funnels, and tracking conversions across domains.
+UXON AI helps agencies and performance teams build, test, personalize, and report post-click experiences from one platform.
 
-Developers and AI agents use UXON to manage the post-click marketing workflow: programmatic landing page creation, custom code page imports, cross-domain A/B testing, first-party attribution, conversion reporting, and repeatable agency operations through one API and MCP connector.
+Use UXON to create AI landing pages, run A/B/n experiments, personalize website experiences, capture qualified leads with multi-step forms and lead scoring, track revenue attribution, and connect phone calls back to campaigns.
 
-UXON supports Claude connector workflows, Claude Code page imports, API-key automation, and external agents that need controlled access to marketing execution tasks.
+This repository documents the agent and developer layer for those workflows: Claude skills-style guidance, MCP tools, API commands, examples, runbooks, and public Help Center exports.
 
 The strongest agent resource in this repository is [SKILLS.md](SKILLS.md): a detailed Claude skill / agent command playbook for UXON API and MCP workflows. Agents that need the newest command contract should use the [latest live SKILLS page](https://uxon.ai/api/skills).
 
@@ -12,10 +12,10 @@ The strongest agent resource in this repository is [SKILLS.md](SKILLS.md): a det
 
 Use this repository when you are looking for:
 
-- Claude skills for landing page creation, CRO reporting, and split testing.
+- Claude skills for landing page creation, experiments, personalization, CRO reporting, and lead tracking.
 - Claude Code skill guidance for publishing generated landing pages into UXON.
-- An MCP server for A/B testing, conversion tracking, domains, goals, and reports.
-- API examples for agentic CRO workflows and post-click optimization.
+- An MCP server for post-click marketing workflows, conversion tracking, domains, goals, and reports.
+- API examples for agentic CRO workflows, optimization, and client-account operations.
 
 Core connection points:
 
@@ -27,9 +27,10 @@ Core connection points:
 
 - Create blank landing pages, submit AI landing page briefs, poll generation jobs, and publish approved pages through API commands or guided agent workflows.
 - Import externally coded landing page bundles from Claude Code, Codex, Cursor, v0, or custom build systems.
-- Launch A/B/n experiments across UXON pages, external URLs, or URL-pattern targets.
-- Create audiences, Page groups, and redirect-based personalization campaigns.
-- Track conversions with first-party attribution across pages, variants, channels, contacts, and revenue events.
+- Launch A/B/n experiments across UXON pages, existing website pages, external URLs, or multi-page targets.
+- Create personalization campaigns that show the right page experience to the right visitor.
+- Build and publish multi-step forms, capture contacts, score leads, and route submissions.
+- Track conversions with first-party attribution across pages, variants, channels, contacts, calls, and revenue events.
 - Configure tracking through GTM or direct GA4/Meta setup with duplicate-loading guardrails.
 - Inspect and adjust saved sub-account branding, including color variables, brand colors, logo URLs, font variables, custom font URL imports, and brand voice.
 - Pull CRO reports from agents, automations, dashboards, and recurring workflows.
@@ -111,10 +112,10 @@ All API-key commands use this envelope:
 High-value command families include:
 
 - `landing_pages.*` for blank page creation, AI brief generation, job polling, variant operations, publishing, review links, duplication, deletion, and custom code uploads.
-- `audiences.*` and `page_groups.*` for reusable targeting and multi-page scopes.
 - `experiments.*` for A/B/n launch, draft creation, inspection, targeting updates, lifecycle changes, and cross-domain testing.
-- `personalization.*` for targeted redirect personalization workflows.
-- `reports.*` for account health, landing page, experiment, channel, trend, contact, and revenue reporting.
+- `personalization.*` for targeted website personalization workflows.
+- `audiences.*` and `page_groups.*` for reusable visitor targeting and multi-page targeting used by experiments and personalization.
+- `reports.*` for account health, landing page, experiment, personalization, channel, trend, contact, call, and revenue reporting.
 - `branding.*` for branding overview and safe color, logo, font, custom font, and voice adjustments.
 - `tracking.setup` for GTM or direct GA4/Meta setup.
 - `goals.*` for conversion goal management.
@@ -147,7 +148,8 @@ The guided onboarding workflow collects missing inputs, starts automatic brand/m
 Use the [runbooks](runbooks/README.md) for repeatable operating workflows:
 
 - [Onboard a new client](runbooks/onboard-new-client.md)
-- [Launch an A/B test](runbooks/launch-ab-test.md)
+- [Launch an A/B/n experiment](runbooks/launch-ab-test.md)
+- [Launch a personalization campaign](runbooks/launch-personalization-campaign.md)
 - [Run a cross-domain experiment](runbooks/cross-domain-experiment.md)
 - [Morning account check](runbooks/morning-account-check.md)
 - [Weekly optimization cycle](runbooks/weekly-optimization.md)

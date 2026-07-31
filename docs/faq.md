@@ -1,6 +1,6 @@
-# UXON FAQ For Claude Skills, Developers, And AI Agents
+# UXON FAQ For Agents, Developers, And Performance Teams
 
-This FAQ answers technical questions about using UXON as a Claude skills-style playbook, API, and MCP execution layer for landing pages, A/B testing, split testing, attribution, and AI-driven marketing workflows.
+This FAQ explains how UXON supports post-click marketing workflows: landing pages, experiments, personalization, multi-step forms, revenue attribution, call tracking, and agent/API execution.
 
 ## Is UXON a Claude skills repository?
 
@@ -10,9 +10,17 @@ Yes. This repository includes a public [SKILLS.md](../SKILLS.md) agent playbook,
 
 Yes. UXON provides API commands and MCP workflows that let agents create blank landing page drafts, submit UXON AI landing page briefs, update page metadata, upload custom code variants, and publish pages after review. A typical custom-code workflow is to generate a static page bundle with Claude Code, Codex, Cursor, or v0, then upload the built ZIP through `landing_pages.code_variant.upload`.
 
-## Is there an MCP server for A/B testing?
+## What is the difference between landing pages, experiments, and personalization?
 
-Yes. UXON exposes an MCP endpoint at `https://uxon.ai/api/mcp`. The MCP tool layer includes experiment workflows and command-backed tools for creating experiments, updating experiment settings, changing experiment status, and reading experiment reports.
+Landing pages are pages you build and publish in UXON.
+
+Experiments compare different versions so teams can measure what performs better. Use experiments when the main question is, "Which version wins?"
+
+Personalization shows different experiences to different visitors. Use personalization when the main question is, "What should this visitor see?"
+
+## Is there an MCP server for experiments?
+
+Yes. UXON exposes an MCP endpoint at `https://uxon.ai/api/mcp`. The MCP tool layer includes workflows and command-backed tools for creating experiments, updating settings, changing status, and reading reports.
 
 ## How do I run a cross-domain A/B experiment?
 
@@ -22,17 +30,25 @@ Use `experiments.create_and_launch` for complete redirect-based external URL exp
 
 Yes. UXON experiments can compare UXON-hosted pages against existing website pages or other external URLs when the account and tracking setup support that experiment type.
 
-## Does UXON support URL-pattern experiments?
+## Does UXON support multi-page experiments?
 
-Yes. `experiments.create` and `experiments.create_and_launch` support URL-pattern setup. URL patterns are useful when the control scope should match existing URL rules instead of a single landing page ID.
+Yes. UXON supports multi-page targeting when the test should run across more than one URL. In API payloads, some commands may still use names such as `url_patterns`, but the product concept is Multi-page.
 
 ## Does UXON support audiences and personalization?
 
-Yes. Agents can use `audiences.*` for saved targeting rules, `page_groups.*` for reusable multi-page scopes, and `personalization.*` for targeted redirect personalization campaigns.
+Yes. UXON supports saved visitor groups, reusable multi-page targeting, and personalization campaigns. Agents can use `audiences.*`, `page_groups.*`, and `personalization.*` to prepare and manage these workflows.
+
+## Can UXON personalize existing website pages?
+
+Yes, when the page and tracking setup support it. Personalization can be used to show different experiences to visitors based on campaign source, audience, page group, or other saved targeting rules. Agent wrappers may support redirect personalization first; visual page edits should be created through draft setup and the Page editor when required.
+
+## Does UXON support multi-step forms and lead scoring?
+
+Yes. UXON includes multi-step forms for lead capture, submissions, contacts, routing, and lead-quality workflows. Forms can be used with landing pages and reporting so teams can measure lead volume and quality, not just page visits.
 
 ## Does UXON support first-party conversion tracking?
 
-Yes. UXON tracks visits, sources, pages, variants, conversion events, contacts, and revenue context through its attribution layer. Reporting commands can return landing page summaries, variant metrics, channel breakdowns, experiment charts, contact records, and revenue-related metrics where configured.
+Yes. UXON tracks visits, sources, pages, variants, conversion events, contacts, calls, and revenue context through its attribution layer. Reporting commands can return landing page summaries, variant metrics, channel breakdowns, experiment charts, contact records, call activity, and revenue-related metrics where configured.
 
 ## Can UXON configure GTM, GA4, and Meta tracking?
 

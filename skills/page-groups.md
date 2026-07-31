@@ -1,6 +1,6 @@
 # Page Groups API
 
-Use Page groups to define reusable multi-page URL scopes for personalization campaigns.
+Use Page groups to save reusable Multi-page targeting. They are useful when experiments or personalization campaigns should run across a group of URLs, such as all pricing pages, all service pages, or every page under a specific path.
 
 ## Core Commands
 
@@ -15,7 +15,7 @@ Use Page groups to define reusable multi-page URL scopes for personalization cam
 1. Run `page_groups.list` before creating a duplicate group.
 2. Reuse a matching Page group when one exists.
 3. Create a Page group when the user defines a reusable URL scope.
-4. Use the returned `pageGroupId` in personalization `pageScope` with `source: "page_group"`.
+4. Use the returned `pageGroupId` in personalization `pageScope` or experiment setup with `source: "page_group"` when supported by the command.
 
 ## Example: Create A Page Group
 
@@ -41,7 +41,8 @@ Use Page groups to define reusable multi-page URL scopes for personalization cam
 - Page group rules require at least one `include` condition.
 - `defaultPreviewUrl` is recommended so page-editor and preview workflows know which URL to open first.
 - Do not create one-off Page groups when a direct `uxon`, `external`, or `url_patterns` page scope is enough.
-- Deleting a Page group does not mean existing campaigns should be assumed safe; inspect active personalization campaigns first.
+- Use Multi-page wording with users. API payloads may still use `url_patterns`.
+- Deleting a Page group does not mean existing campaigns should be assumed safe; inspect active experiments and personalization campaigns first.
 
 ## Related Files
 

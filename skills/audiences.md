@@ -1,6 +1,8 @@
 # Audiences API
 
-Use audiences to target experiments and personalization campaigns with saved visitor rules. UXON includes system audiences and custom audiences.
+Use audiences when experiments or personalization should apply to a specific visitor group instead of everyone. Examples include paid search visitors, paid social visitors, referral traffic, returning visitors, AI traffic, or visitors who triggered a selected event.
+
+UXON includes system audiences and custom audiences.
 
 ## Core Commands
 
@@ -51,7 +53,7 @@ Use audiences to target experiments and personalization campaigns with saved vis
 ## Guardrails
 
 - System audiences use IDs like `system:all-visitors` when returned by `audiences.list`.
-- Do not delete or update system audiences.
+- Do not delete system audiences. If the API allows editing system audience descriptions or labels, keep the underlying rules intact unless the user explicitly asks.
 - UXON snapshots audience rules into experiments and personalization experiences when saved. Later audience edits do not silently update existing campaigns.
 - Re-apply `audienceId` through the campaign update command if an existing campaign should intentionally use the latest audience rules.
 

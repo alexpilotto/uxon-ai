@@ -1,6 +1,6 @@
-# UXON Quickstart For Claude Skills, MCP, And AI Agents
+# UXON Quickstart For API, MCP, And AI Agents
 
-UXON gives Claude, Claude Code, AI agents, and developers a controlled way to create landing pages, launch A/B/n tests, run personalization workflows, configure tracking, and pull CRO reports.
+UXON gives Claude, Claude Code, AI agents, and developers a controlled way to build landing pages, run experiments, personalize website experiences, capture leads, configure tracking, and pull CRO reports.
 
 Use this quickstart to connect through the API command endpoint or the Claude MCP connector. For full instructions, use the [latest live SKILLS page](https://uxon.ai/api/skills) as the current Claude skill / agent playbook.
 
@@ -132,7 +132,7 @@ Claude will ask for missing inputs and call UXON tools behind the scenes.
 - For direct API `experiments.create_and_launch` and `personalization.create_and_launch`, include `idempotencyKey`.
 - Treat `tools/list` as the current MCP schema, including one-of ID requirements like `landingPageId` or `id`.
 - Use `selectedGoals` for new experiments.
-- Use `audiences.list` and `page_groups.list` before assigning audience or Page group IDs.
+- Use `audiences.list` and `page_groups.list` before assigning saved visitor targeting or multi-page targeting.
 - Use valid IANA timezones, such as `Australia/Brisbane`, when passing reporting or report timezone.
 - Read back resources after write commands.
 - Pull reports after traffic starts.
