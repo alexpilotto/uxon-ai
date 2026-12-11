@@ -2,6 +2,8 @@
 
 Revenuefly helps brands and agencies build landing pages, qualify leads, run conversion experiments and measure supported lead and revenue outcomes in one platform.
 
+See the [connected lead-generation workflow guide](https://explore.revenuefly.com/connected-lead-generation) for a tested walkthrough of page building, conditional qualification and email follow-up.
+
 Use Revenuefly to create AI landing pages, run A/B/n experiments, personalize website experiences, capture qualified leads with multi-step forms and lead scoring, track revenue attribution, and connect phone calls back to campaigns.
 
 This repository documents the agent and developer layer for those workflows: Claude skills-style guidance, MCP tools, API commands, examples, runbooks, and public Help Center exports.
