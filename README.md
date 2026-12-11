@@ -1,19 +1,19 @@
-# UXON AI Post-Click Performance API And Agent Playbook
+# Revenuefly API and agent playbook
 
-UXON AI helps agencies and performance teams build, test, personalize, and report post-click experiences from one platform.
+Revenuefly helps brands and agencies build landing pages, qualify leads, run conversion experiments and measure supported lead and revenue outcomes in one platform.
 
-Use UXON to create AI landing pages, run A/B/n experiments, personalize website experiences, capture qualified leads with multi-step forms and lead scoring, track revenue attribution, and connect phone calls back to campaigns.
+Use Revenuefly to create AI landing pages, run A/B/n experiments, personalize website experiences, capture qualified leads with multi-step forms and lead scoring, track revenue attribution, and connect phone calls back to campaigns.
 
 This repository documents the agent and developer layer for those workflows: Claude skills-style guidance, MCP tools, API commands, examples, runbooks, and public Help Center exports.
 
-The strongest agent resource in this repository is [SKILLS.md](SKILLS.md): a detailed Claude skill / agent command playbook for UXON API and MCP workflows. Agents that need the newest command contract should use the [latest live SKILLS page](https://uxon.ai/api/skills).
+The strongest agent resource in this repository is [SKILLS.md](SKILLS.md): a detailed Claude skill / agent command playbook for Revenuefly API and MCP workflows. Agents that need the newest command contract should use the [latest live SKILLS page](https://uxon.ai/api/skills).
 
 ## Claude Skills And MCP
 
 Use this repository when you are looking for:
 
 - Claude skills for landing page creation, experiments, personalization, CRO reporting, and lead tracking.
-- Claude Code skill guidance for publishing generated landing pages into UXON.
+- Claude Code skill guidance for publishing generated landing pages into Revenuefly.
 - An MCP server for post-click marketing workflows, conversion tracking, domains, goals, and reports.
 - API examples for agentic CRO workflows, optimization, and client-account operations.
 
@@ -23,11 +23,11 @@ Core connection points:
 - MCP server endpoint: `https://uxon.ai/api/mcp`
 - API command endpoint: `https://uxon.ai/api/external/commands`
 
-## What UXON Does
+## What Revenuefly does
 
 - Create blank landing pages, submit AI landing page briefs, poll generation jobs, and publish approved pages through API commands or guided agent workflows.
 - Import externally coded landing page bundles from Claude Code, Codex, Cursor, v0, or custom build systems.
-- Launch A/B/n experiments across UXON pages, existing website pages, external URLs, or multi-page targets.
+- Launch A/B/n experiments across Revenuefly pages, existing website pages, external URLs, or multi-page targets.
 - Create personalization campaigns that show the right page experience to the right visitor.
 - Build and publish multi-step forms, capture contacts, score leads, and route submissions.
 - Track conversions with first-party attribution across pages, variants, channels, contacts, calls, and revenue events.
@@ -38,19 +38,21 @@ Core connection points:
 
 ## Repository Scope
 
-This repository is public technical documentation for UXON. It contains command references, examples, runbooks, and agent workflow guidance.
+This repository is public technical documentation for Revenuefly. It contains command references, examples, runbooks, and agent workflow guidance.
 
-This repository does not contain the private UXON application source code. UXON runs as a hosted platform at [uxon.ai](https://uxon.ai).
+This repository does not contain the private Revenuefly application source code. Revenuefly runs as a hosted platform at [revenuefly.com](https://revenuefly.com).
 
 ## Quick Start
 
-Use the hosted UXON API command endpoint:
+The product was previously called UXON. Technical filenames, API key prefixes and endpoint examples retain their published identifiers.
+
+Use the hosted Revenuefly API command endpoint:
 
 ```text
 POST https://uxon.ai/api/external/commands
 ```
 
-Send commands with a UXON API key:
+Send commands with a Revenuefly API key:
 
 ```bash
 curl -X POST 'https://uxon.ai/api/external/commands' \
@@ -72,7 +74,7 @@ See [QUICKSTART.md](QUICKSTART.md) for the short setup path.
 
 ## Core Concepts
 
-- [What is UXON?](docs/what-is-uxon.md)
+- [What is Revenuefly?](docs/what-is-uxon.md)
 - [Frequently asked questions](docs/faq.md)
 - [Latest live Claude skill / agent command playbook](https://uxon.ai/api/skills)
 - [Repository snapshot of the SKILLS.md command playbook](SKILLS.md)
@@ -124,7 +126,7 @@ High-value command families include:
 
 ## Agent Workflows
 
-UXON is designed for governed agent execution. Agents should:
+Revenuefly is designed for governed agent execution. Agents should:
 
 1. Resolve account and resource IDs before writes.
 2. Send minimal payloads.
@@ -141,7 +143,7 @@ Example Claude prompt:
 Start first client setup for Acme Dental, website https://acmedental.com.
 ```
 
-The guided onboarding workflow collects missing inputs, starts automatic brand/media import from the website URL, prepares setup steps, and keeps domain and tracking work inside a controlled UXON flow.
+The guided onboarding workflow collects missing inputs, starts automatic brand/media import from the website URL, prepares setup steps, and keeps domain and tracking work inside a controlled Revenuefly flow.
 
 ## Runbooks And Examples
 
@@ -165,9 +167,9 @@ Use the [examples](examples) folder for copy-paste starting points:
 
 ## Knowledge Base
 
-The [knowledge base](kb/README.md) mirrors UXON Help Center guidance in public Markdown:
+The [knowledge base](kb/README.md) mirrors Revenuefly Help Center guidance in public Markdown:
 
-- [Connect an external AI agent to UXON](kb/agent-workflows/connect-external-ai-agent.md)
+- [Connect an external AI agent to Revenuefly](kb/agent-workflows/connect-external-ai-agent.md)
 - [Import code pages with a ZIP file](kb/landing-pages/import-code-pages.md)
 - [Set up external-page experiments](kb/experiments/external-page-experiments.md)
 - [Connect a custom domain](kb/domains/connect-custom-domain.md)
@@ -187,7 +189,8 @@ This repository is being built in layers:
 
 ## Links
 
-- UXON website: [https://uxon.ai](https://uxon.ai)
+- Revenuefly website: [https://revenuefly.com](https://revenuefly.com)
 - Latest SKILLS page: `https://uxon.ai/api/skills`
 - MCP endpoint: `https://uxon.ai/api/mcp`
 - API command endpoint: `https://uxon.ai/api/external/commands`
+
